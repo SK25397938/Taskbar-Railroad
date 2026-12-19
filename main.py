@@ -69,7 +69,7 @@ TRAIN_EXHAUST_POINTS = {
     "amtrak_phase_v_24_complete_consist": ((0, 0.68), (1, 0.32)),
 }
 TRAIN_HEIGHT = 48
-TRAIN_SPEED = 1.8
+TRAIN_SPEED = 2.1
 MIN_GAP_SECONDS = 2.5
 MAX_GAP_SECONDS = 4.5
 SNOW_HEIGHT = 48
