@@ -45,8 +45,6 @@ Locomotives roll across the bottom of your screen while snow falls and smoke tra
 | Locomotive | Preview | Asset |
 |---|---|---|
 | **CSX 7317** | ![CSX 7317](assets/csx_7317.png) | `csx_7317.png` |
-| **Southern Pacific 8489** | ![Southern Pacific 8489](assets/southern_pacific_8489.png) | `southern_pacific_8489.png` |
-| **Orange 3389** | ![Orange 3389](assets/orange_3389.png) | `orange_3389.png` |
 | **Union Pacific ES44AC 2679** | ![UP ES44AC 2679](assets/up_es44ac_2679.png) | `up_es44ac_2679.png` |
 | **Union Pacific DDA40X 6936** | ![UP DDA40X 6936](assets/up_dda40x_6936.png) | `up_dda40x_6936.png` |
 
@@ -157,8 +155,6 @@ The Union Pacific No. 988 special consist is handled as a single six-part format
 Taskbar-Railroad/
 ├── assets/
 │   ├── csx_7317.png
-│   ├── southern_pacific_8489.png
-│   ├── orange_3389.png
 │   ├── up_es44ac_2679.png
 │   ├── up_dda40x_6936.png
 │   └── up_988_consist/
@@ -194,7 +190,8 @@ Taskbar-Railroad/
 - [ ] Configurable speed, snow density and train frequency.
 - [ ] Multi-monitor support.
 - [ ] Optional start-with-Windows toggle.
-- [ ] Additional locomotives and seasonal themes.
+- [ ] Additional locomotives and passenger train formations.
+- [ ] More rare special train appearances.
 
 ## License
 

@@ -49,8 +49,6 @@ GA_ROOT = 2
 ASSET_DIR = Path(__file__).parent / "assets"
 TRAIN_FILES = [
     "csx_7317.png",
-    "southern_pacific_8489.png",
-    "orange_3389.png",
     "up_es44ac_2679.png",
     "up_dda40x_6936.png",
 ]
