@@ -39,24 +39,24 @@ Locomotives and complete passenger and freight trains roll across the bottom of 
 - **Smoke particles:** Independent smoke emitters for locomotive sections.
 - **Smart rotation:** Random train selection without immediately repeating the previous formation.
 - **Complete formations:** Passenger and freight cars travel together in their original sequence.
-- **Special appearances:** Rare complete passenger train formations.
+- **Special appearances:** Rare complete train formations.
 - **System-tray controls:** Pause, resume or exit.
 - **Single combined overlay:** Train and snowfall share one window and timer.
 
 ## The Locomotives
 
-| Locomotive | Asset |
-|---|---|
-| **CSX 7317** | `csx_7317.png` |
-| **Union Pacific ES44AC 2679** | `up_es44ac_2679.png` |
-| **Union Pacific DDA40X 6936** | `up_dda40x_6936.png` |
-| **EMD SD40-2** | `Autorack/25.png` |
-| **GE ET44AH** | `Coal Hopper/2.png` |
-| **GE AC4400CW** | `Autorack/1.png` |
-| **GE ES44AC** | `Union Pacific Boxcar/1.png` |
-| **GE ET44AH** | `Union Pacific Boxcar/2.png` |
-| **EMD SD70ACe** | `Double-stack Well Car/1.png` |
-| **GE C44ACCTE** | `Double-stack Well Car/3.png` |
+| Locomotive | Preview | Asset |
+|---|---|---|
+| **CSX 7317** | ![CSX 7317](assets/csx_7317.png) | `csx_7317.png` |
+| **Union Pacific ES44AC 2679** | ![UP ES44AC](assets/up_es44ac_2679.png) | `up_es44ac_2679.png` |
+| **Union Pacific DDA40X 6936** | ![UP DDA40X](assets/up_dda40x_6936.png) | `up_dda40x_6936.png` |
+| **EMD SD40-2** | ![SD40-2](assets/Autorack/25.png) | `Autorack/25.png` |
+| **GE ET44AH** | ![ET44AH](assets/Coal%20Hopper/2.png) | `Coal Hopper/2.png` |
+| **GE AC4400CW** | ![AC4400CW](assets/Autorack/1.png) | `Autorack/1.png` |
+| **GE ES44AC** | ![GE ES44AC](assets/Union%20Pacific%20Boxcar/1.png) | `Union Pacific Boxcar/1.png` |
+| **GE ET44AH** | ![GE ET44AH](assets/Union%20Pacific%20Boxcar/2.png) | `Union Pacific Boxcar/2.png` |
+| **EMD SD70ACe** | ![SD70ACe](assets/Double-stack%20Well%20Car/1.png) | `Double-stack Well Car/1.png` |
+| **GE C44ACCTE** | ![C44ACCTE](assets/Double-stack%20Well%20Car/3.png) | `Double-stack Well Car/3.png` |
 
 The locomotive assets are also used as components of their respective complete freight formations.
 
@@ -68,16 +68,14 @@ A rare appearance featuring the complete Union Pacific No. 988 passenger train f
 
 The entire formation appears together as one continuous train rather than spawning individual coaches.
 
-**Complete six-part formation:**
-
-| Order | Asset |
-|---|---|
-| 1 | `up_988_consist/1.png` |
-| 2 | `up_988_consist/2.png` |
-| 3 | `up_988_consist/3.png` |
-| 4 | `up_988_consist/4.png` |
-| 5 | `up_988_consist/5.png` |
-| 6 | `up_988_consist/6.png` |
+| Order | Preview | Asset |
+|---|---|---|
+| 1 | ![UP 988 Part 1](assets/up_988_consist/1.png) | `1.png` |
+| 2 | ![UP 988 Part 2](assets/up_988_consist/2.png) | `2.png` |
+| 3 | ![UP 988 Part 3](assets/up_988_consist/3.png) | `3.png` |
+| 4 | ![UP 988 Part 4](assets/up_988_consist/4.png) | `4.png` |
+| 5 | ![UP 988 Part 5](assets/up_988_consist/5.png) | `5.png` |
+| 6 | ![UP 988 Part 6](assets/up_988_consist/6.png) | `6.png` |
 
 **Appearance rules:**
 
@@ -91,21 +89,43 @@ The entire formation appears together as one continuous train rather than spawni
 
 An Amtrak passenger formation featuring two locomotive units and four passenger coaches.
 
-**Assets:**
+**Locomotives**
 
-- Locomotives: `amtrak_146_831_consist/1.png`, `2.png`
-- Passenger coaches: `amtrak_146_831_consist/3.png` through `6.png`
+| Order | Preview | Asset |
+|---|---|---|
+| 1 | ![Amtrak locomotive 1](assets/amtrak_146_831_consist/1.png) | `1.png` |
+| 2 | ![Amtrak locomotive 2](assets/amtrak_146_831_consist/2.png) | `2.png` |
+
+**Passenger coaches**
+
+| Order | Preview | Asset |
+|---|---|---|
+| 1 | ![Amtrak coach 1](assets/amtrak_146_831_consist/3.png) | `3.png` |
+| 2 | ![Amtrak coach 2](assets/amtrak_146_831_consist/4.png) | `4.png` |
+| 3 | ![Amtrak coach 3](assets/amtrak_146_831_consist/5.png) | `5.png` |
+| 4 | ![Amtrak coach 4](assets/amtrak_146_831_consist/6.png) | `6.png` |
 
 ### 🚆 Amtrak Phase V — P42DC No. 24
 
 A second Amtrak formation featuring two locomotive units and four passenger coaches.
 
-**Assets:**
+**Locomotives**
 
-- Locomotives: `amtrak_phase_v_consist/1.png`, `2.png`
-- Passenger coaches: `amtrak_phase_v_consist/3.png` through `6.png`
+| Order | Preview | Asset |
+|---|---|---|
+| 1 | ![Phase V locomotive 1](assets/amtrak_phase_v_consist/1.png) | `1.png` |
+| 2 | ![Phase V locomotive 2](assets/amtrak_phase_v_consist/2.png) | `2.png` |
 
-Both Amtrak formations participate in the regular train rotation.
+**Passenger coaches**
+
+| Order | Preview | Asset |
+|---|---|---|
+| 1 | ![Amfleet coach 1](assets/amtrak_phase_v_consist/3.png) | `3.png` |
+| 2 | ![Amfleet coach 2](assets/amtrak_phase_v_consist/4.png) | `4.png` |
+| 3 | ![Amfleet coach 3](assets/amtrak_phase_v_consist/5.png) | `5.png` |
+| 4 | ![Amfleet coach 4](assets/amtrak_phase_v_consist/6.png) | `6.png` |
+
+Both Amtrak formations participate in regular train rotation.
 
 ## Freight Train Formations
 
@@ -119,27 +139,49 @@ Three complete CSX freight formations are included.
 | Centerbeam Flatcar and CSX Boxcar | 3 | 30 |
 | Autorack | 6 | 51 |
 
-**Coal Hopper**
-- Folder: `Coal Hopper/`
-- Locomotives: `1.png`, `2.png`
-- Remaining images: 20 freight cars.
+#### 1. Coal Hopper
 
-**Centerbeam Flatcar and CSX Boxcar**
-- Folder: `Centerbeam Flatcar and CSX Boxcar/`
-- Locomotives: `1.png`, `2.png`, `3.png`
-- Remaining images: 30 freight cars.
+**Locomotives:** `1.png`, `2.png`
 
-**Autorack**
-- Folder: `Autorack/`
-- Locomotives: `1.png`, `2.png`, `3.png`, `4.png`, `25.png`, `26.png`
-- Freight cars: All other numbered images.
-- Total: 57 images, comprising 6 locomotives and 51 freight cars.
+**Freight cars:** 20
 
-The Autorack formation is a rare appearance with an approximately 3.5% selection chance.
+| Preview | Asset |
+|---|---|
+| ![Coal Hopper locomotive 1](assets/Coal%20Hopper/1.png) | `1.png` |
+| ![Coal Hopper locomotive 2](assets/Coal%20Hopper/2.png) | `2.png` |
+
+#### 2. Centerbeam Flatcar and CSX Boxcar
+
+**Locomotives:** `1.png`, `2.png`, `3.png`
+
+**Freight cars:** 30
+
+| Preview | Asset |
+|---|---|
+| ![Centerbeam locomotive 1](assets/Centerbeam%20Flatcar%20and%20CSX%20Boxcar/1.png) | `1.png` |
+| ![Centerbeam locomotive 2](assets/Centerbeam%20Flatcar%20and%20CSX%20Boxcar/2.png) | `2.png` |
+| ![Centerbeam locomotive 3](assets/Centerbeam%20Flatcar%20and%20CSX%20Boxcar/3.png) | `3.png` |
+
+#### 3. CSX Autorack
+
+**Locomotives:** `1.png`, `2.png`, `3.png`, `4.png`, `25.png`, `26.png`
+
+**Freight cars:** 51
+
+| Preview | Asset |
+|---|---|
+| ![Autorack locomotive 1](assets/Autorack/1.png) | `1.png` |
+| ![Autorack locomotive 2](assets/Autorack/2.png) | `2.png` |
+| ![Autorack locomotive 3](assets/Autorack/3.png) | `3.png` |
+| ![Autorack locomotive 4](assets/Autorack/4.png) | `4.png` |
+| ![Autorack locomotive 5](assets/Autorack/25.png) | `25.png` |
+| ![Autorack locomotive 6](assets/Autorack/26.png) | `26.png` |
+
+The Autorack is a rare formation with an approximately 3.5% selection chance.
 
 ### 🚛 Union Pacific Freight Formations
 
-Three additional complete Union Pacific freight formations have been added to the regular rotation.
+Three complete Union Pacific freight formations participate in regular rotation.
 
 #### 1. Union Pacific Autorack
 
@@ -150,18 +192,21 @@ A vehicle-carrying freight formation.
 - Freight cars: `2.png`–`21.png`
 - Total: 1 locomotive and 20 freight cars.
 
+**Preview**
+
+![UP Autorack locomotive](assets/UP%20autotrack/1.png)
+
 #### 2. Union Pacific Boxcar
 
 A traditional freight formation featuring Union Pacific locomotives and boxcars.
 
-**Locomotives:**
+**Locomotives**
 
-| Asset | Locomotive |
-|---|---|
-| `1.png` | GE ES44AC |
-| `2.png` | GE ET44AH |
+| Preview | Locomotive | Asset |
+|---|---|---|
+| ![UP ES44AC](assets/Union%20Pacific%20Boxcar/1.png) | GE ES44AC | `1.png` |
+| ![UP ET44AH](assets/Union%20Pacific%20Boxcar/2.png) | GE ET44AH | `2.png` |
 
-- Folder: `Union Pacific Boxcar/`
 - Freight cars: `3.png`–`32.png`
 - Total: 2 locomotives and 30 freight cars.
 
@@ -169,15 +214,14 @@ A traditional freight formation featuring Union Pacific locomotives and boxcars.
 
 An intermodal freight formation carrying stacked shipping containers.
 
-**Locomotives:**
+**Locomotives**
 
-| Asset | Locomotive |
-|---|---|
-| `1.png` | EMD SD70ACe |
-| `2.png` | Additional locomotive |
-| `3.png` | GE C44ACCTE |
+| Preview | Locomotive | Asset |
+|---|---|---|
+| ![SD70ACe](assets/Double-stack%20Well%20Car/1.png) | EMD SD70ACe | `1.png` |
+| ![UP locomotive 2](assets/Double-stack%20Well%20Car/2.png) | Additional locomotive | `2.png` |
+| ![C44ACCTE](assets/Double-stack%20Well%20Car/3.png) | GE C44ACCTE | `3.png` |
 
-- Folder: `Double-stack Well Car/`
 - Freight cars: `4.png`–`33.png`
 - Total: 3 locomotives and 30 freight cars.
 
@@ -189,6 +233,17 @@ An intermodal freight formation carrying stacked shipping containers.
 - Freight cars follow in ascending numeric order.
 - Each formation loads exclusively from its own asset folder.
 - Complete formations move together as one train.
+
+## Special Train Appearances
+
+The following formations have independent rare selection probabilities:
+
+| Formation | Selection chance |
+|---|---:|
+| Union Pacific No. 988 | 3.5% |
+| CSX Autorack | 3.5% |
+
+All other passenger and freight formations participate in regular rotation.
 
 ## Getting Started
 
@@ -282,7 +337,7 @@ Taskbar-Railroad/
 | Double snowfall | Make sure `snow.py` isn't running separately |
 | Train sits at the wrong height | Check display scaling and taskbar position |
 | `python` not found | Try `py main.py` |
-| Images don't appear on GitHub | Check filenames and capitalization against the repository |
+| Images don't appear on GitHub | Check filenames, capitalization and image paths against the repository |
 
 ## Roadmap
 
