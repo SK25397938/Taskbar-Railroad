@@ -102,8 +102,8 @@ A second Amtrak formation featuring the P42DC No. 24 in Phase V livery.
 
 | Order | Preview | Asset |
 |---|---|---|
-| 1 | ![Amfleet passenger coach 82766](assets/amtrak_phase_v_consist/05_locomotive_162_side_a.png) | `01_amfleet_coach_82766.png` |
-| 2 | ![Amfleet passenger coach 82707](assets/amtrak_phase_v_consist/06_locomotive_162_side_b.png) | `02_amfleet_coach_82707.png` |
+| 1 | ![Amfleet passenger coach 82766](assets/amtrak_phase_v_consist/05_amtrak_p42dc_24_side_a.png) | `01_amfleet_coach_82766.png` |
+| 2 | ![Amfleet passenger coach 82707](assets/amtrak_phase_v_consist/06_amtrak_p42dc_24_side_b.png) | `02_amfleet_coach_82707.png` |
 | 3 | ![Amfleet passenger coach 82707 variant](assets/amtrak_phase_v_consist/03_amfleet_coach_82707_variant.png) | `03_amfleet_coach_82707_variant.png` |
 | 4 | ![Amfleet passenger coach 21254](assets/amtrak_phase_v_consist/04_amfleet_coach_21254.png) | `04_amfleet_coach_21254.png` |
 
