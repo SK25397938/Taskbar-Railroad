@@ -1,27 +1,28 @@
 # Taskbar Railroad 🚂❄️
 
-A lightweight Windows desktop overlay that brings a little railway winter scenery to your taskbar. Watch locomotives travel across the bottom of your screen while snow falls around them.
+A lightweight Windows desktop overlay that brings railway winter scenery to your taskbar. Watch locomotives travel across the bottom of your screen while snow falls around them.
 
-## Screenshots
+## Locomotives
 
-### Orange locomotive
-![Orange locomotive travelling through the snowfall](screenshots/locomotive-orange.webp)
+Taskbar Railroad currently features five locomotives:
 
-### Locomotive with American flag
-![Locomotive with American flag travelling through the snowfall](screenshots/locomotive-american-flag.webp)
+- **CSX 7317**
+- **Southern Pacific 8489**
+- **Orange 3389**
+- **Union Pacific ES44AC 2679**
+- **Union Pacific DDA40X 6936**
 
-### Union Pacific locomotive
-![Union Pacific locomotive travelling through the snowfall](screenshots/union-pacific.webp)
+All locomotive image assets are stored in the `assets/` directory.
 
 ## Features
 
 - Transparent, always-on-top Windows overlay positioned above the taskbar.
 - Animated locomotives travelling across the screen.
 - Falling snow and a foreground snowbank.
-- Smoke particles trailing behind the locomotive.
+- Smoke particles trailing behind locomotives.
 - Random locomotive selection without immediately repeating the previous locomotive.
-- System-tray controls for pausing/resuming and exiting the overlay.
-- A single combined overlay for the train and snowfall.
+- System-tray controls for pausing, resuming and exiting.
+- Combined train and snowfall in a single overlay.
 
 ## Requirements
 
@@ -30,7 +31,7 @@ A lightweight Windows desktop overlay that brings a little railway winter scener
 
 ## Run from source
 
-1. Clone this repository:
+1. Clone the repository:
 
    ```powershell
    git clone https://github.com/SK25397938/Taskbar-Railroad.git
@@ -56,31 +57,31 @@ A lightweight Windows desktop overlay that brings a little railway winter scener
    python main.py
    ```
 
-   You can also use `launch_diesel.vbs` if it is configured for your local Python environment.
-
 ## Project structure
 
 ```text
 Taskbar-Railroad/
-├── assets/                 # Locomotive image assets
-├── main.py                 # Combined train and snowfall application
-├── snow.py                 # Standalone snowfall backup
-├── build_assets.py         # Asset preparation utility
-├── ASSETS.txt              # Asset notes
-├── requirements.txt        # Python dependencies
+├── assets/
+│   └── Locomotive image assets
+├── main.py
+├── snow.py
+├── build_assets.py
+├── ASSETS.txt
+├── requirements.txt
 └── README.md
 ```
 
 ## Controls
 
-Use the application's system-tray icon to pause/resume the animation or exit the application.
+Use the application's system-tray icon to pause or resume the animation and exit the application.
 
 ## Notes
 
 - `main.py` is the combined application entry point.
-- `snow.py` is retained as a separate backup and should not be launched alongside `main.py`, otherwise a second snowfall overlay may appear.
-- The VBS launcher may need to be adjusted for a different computer. For portable distribution, use a packaged Windows build rather than relying on a developer-specific Python or virtual-environment path.
+- `snow.py` is retained as a standalone snowfall backup. Do not launch it alongside `main.py`, as this can create duplicate snowfall overlays.
+- The launcher may need configuration for different Python installations.
+- A packaged Windows build is recommended for users who do not have Python installed.
 
 ## License
 
-Add a `LICENSE` file before redistributing this project. Make sure you have permission to redistribute all locomotive images and other third-party assets included in the repository.
+Add a `LICENSE` file before redistributing this project. Ensure you have permission to redistribute all locomotive images and other third-party assets included in the repository.
