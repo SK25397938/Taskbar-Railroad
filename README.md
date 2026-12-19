@@ -76,6 +76,7 @@ The entire formation appears together as one continuous train rather than spawni
 | 4 | ![UP 988 Part 4](assets/up_988_consist/4.png) | `4.png` |
 | 5 | ![UP 988 Part 5](assets/up_988_consist/5.png) | `5.png` |
 | 6 | ![UP 988 Part 6](assets/up_988_consist/6.png) | `6.png` |
+| 7 | ![UP 988 Part 7](assets/up_988_consist/7.png) | `7.png` |
 
 **Appearance rules:**
 

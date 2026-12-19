@@ -98,6 +98,12 @@ MAX_GAP_SECONDS = 4.5
 SNOW_HEIGHT = 48
 OVERLAY_HEIGHT = 82
 TIMER_INTERVAL = 33
+RANDOM_STOP_CHANCE = 0.22
+RANDOM_STOP_MIN_SECONDS = 10
+RANDOM_STOP_MAX_SECONDS = 20
+STOP_ACCELERATION = 0.10
+STOP_BRAKE_ACCELERATION = 0.10
+DEPARTURE_BURST_SECONDS = 2.5
 
 def get_taskbar():
     hwnd = user32.FindWindowW("Shell_TrayWnd", None)
@@ -125,6 +131,14 @@ class WinterExpress(QWidget):
         self.train_height = TRAIN_HEIGHT
         self.train_y = self.overlay_height - self.train_height - 2
         self.speed = TRAIN_SPEED
+        self.current_speed = float(TRAIN_SPEED)
+        self.random_stop_x = None
+        self.random_stop_selected = False
+        self.random_stop_done = False
+        self.random_stop_active = False
+        self.random_stop_braking = False
+        self.random_stop_frames = 0
+        self.departure_burst = 0
         self.x = self.logical_width + 700.0
         self.train_parts = []
         self.train_name = ""
@@ -254,6 +268,14 @@ class WinterExpress(QWidget):
             self.train_part_offsets.append(part_offset)
             part_offset += right - left + self.train_coupling_gap
         self.x = self.logical_width + 20
+        self.current_speed = float(self.speed)
+        self.random_stop_selected = random.random() < RANDOM_STOP_CHANCE
+        self.random_stop_x = random.uniform(self.logical_width * 0.20, self.logical_width * 0.78) if self.random_stop_selected else None
+        self.random_stop_done = False
+        self.random_stop_active = False
+        self.random_stop_braking = False
+        self.random_stop_frames = 0
+        self.departure_burst = 0
         self.smoke = []
 
     def visible_bounds(self, pixmap):
@@ -285,22 +307,26 @@ class WinterExpress(QWidget):
 
     def emit_smoke(self):
         points = TRAIN_EXHAUST_POINTS.get(self.train_name, ((0, 0.68),))
+        burst = self.departure_burst > 0
         for part_index, position in points:
-            if random.random() > 0.42:
+            spawn_chance = 0.98 if burst else 0.42
+            if random.random() > spawn_chance:
                 continue
             left, _, right, _ = self.train_part_bounds[part_index]
             exhaust_x = self.x + self.train_part_offsets[part_index] + (right - left) * position
             exhaust_y = self.train_y + 2
-            self.smoke.append({
-                "x": exhaust_x + random.uniform(-2, 2),
-                "y": exhaust_y,
-                "vx": random.uniform(0.10, 0.42),
-                "vy": random.uniform(-0.75, -0.35),
-                "r": random.uniform(3.0, 4.5),
-                "life": random.uniform(55, 85),
-                "max_life": 85,
-                "phase": random.uniform(0, math.tau),
-            })
+            puff_count = random.randint(2, 4) if burst else 1
+            for _ in range(puff_count):
+                self.smoke.append({
+                    "x": exhaust_x + random.uniform(-4, 4),
+                    "y": exhaust_y + random.uniform(-1, 2),
+                    "vx": random.uniform(0.05, 0.55),
+                    "vy": random.uniform(-1.15, -0.45) if burst else random.uniform(-0.75, -0.35),
+                    "r": random.uniform(6.0, 9.0) if burst else random.uniform(3.0, 4.5),
+                    "life": random.uniform(100, 145) if burst else random.uniform(55, 85),
+                    "max_life": 145 if burst else 85,
+                    "phase": random.uniform(0, math.tau),
+                })
 
     def animate_snow(self):
         if self.paused:
@@ -342,12 +368,42 @@ class WinterExpress(QWidget):
                 if self.wait_frames == 0:
                     self.load_random_train()
             else:
-                self.x -= self.speed
+                if self.random_stop_selected and not self.random_stop_done:
+                    if self.random_stop_active:
+                        self.random_stop_frames -= 1
+                        if self.random_stop_frames <= 0:
+                            self.random_stop_active = False
+                            self.random_stop_done = True
+                            self.departure_burst = round(DEPARTURE_BURST_SECONDS * 1000 / TIMER_INTERVAL)
+                    else:
+                        distance = max(0.0, self.x - self.random_stop_x)
+                        braking_distance = (self.current_speed * self.current_speed) / (2 * STOP_BRAKE_ACCELERATION)
+                        if self.random_stop_braking or distance <= braking_distance + 1:
+                            self.random_stop_braking = True
+                            if distance <= max(self.current_speed, 0.5):
+                                self.x = self.random_stop_x
+                                self.current_speed = 0.0
+                                self.random_stop_active = True
+                                self.random_stop_frames = random.randint(
+                                    round(RANDOM_STOP_MIN_SECONDS * 1000 / TIMER_INTERVAL),
+                                    round(RANDOM_STOP_MAX_SECONDS * 1000 / TIMER_INTERVAL),
+                                )
+                            else:
+                                self.current_speed = min(
+                                    self.current_speed,
+                                    math.sqrt(2 * STOP_BRAKE_ACCELERATION * distance),
+                                )
+                if not self.random_stop_active:
+                    self.current_speed = min(float(self.speed), self.current_speed + STOP_ACCELERATION)
+                    self.x -= self.current_speed
+                if self.departure_burst > 0:
+                    self.departure_burst -= 1
                 if self.x < -self.train_width - 30:
                     self.wait_frames = random.randint(round(MIN_GAP_SECONDS * 1000 / TIMER_INTERVAL), round(MAX_GAP_SECONDS * 1000 / TIMER_INTERVAL))
                     self.smoke = []
                 else:
-                    self.emit_smoke()
+                    if not self.random_stop_active:
+                        self.emit_smoke()
                     alive = []
                     for puff in self.smoke:
                         puff["phase"] += 0.035
@@ -394,7 +450,7 @@ class WinterExpress(QWidget):
         for puff in self.smoke:
             fade = max(0.0, min(1.0, puff["life"] / puff["max_life"]))
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(QColor(105, 110, 116, int(65 * fade)))
+            painter.setBrush(QColor(105, 110, 116, int(88 * fade)))
             painter.drawEllipse(QPointF(puff["x"], puff["y"]), puff["r"] * 1.25, puff["r"])
         if self.wait_frames == 0:
             part_x = self.x
