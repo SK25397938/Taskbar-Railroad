@@ -31,12 +31,12 @@ Locomotives roll across the bottom of your screen while snow falls and smoke tra
 
 ## Features
 
-- **Transparent overlay:** Always-on-top, click-through window positioned above the taskbar.
+- **Transparent overlay:** Always-on-top, click-through window positioned just above the taskbar.
 - **Animated trains:** Locomotives travel across the screen.
 - **Winter atmosphere:** Falling snow and a foreground snowbank.
 - **Smoke particles:** Trails drift behind locomotives.
 - **Smart rotation:** Random train selection without immediately repeating the previous train.
-- **Rare special appearances:** Complete passenger train formations.
+- **Special appearances:** Complete passenger train formations.
 - **System-tray controls:** Pause, resume or exit.
 - **Single combined overlay:** Train and snowfall share one window and timer.
 
@@ -47,8 +47,6 @@ Locomotives roll across the bottom of your screen while snow falls and smoke tra
 | **CSX 7317** | <img src="assets/csx_7317.png" width="350"> | `csx_7317.png` |
 | **Union Pacific ES44AC 2679** | <img src="assets/up_es44ac_2679.png" width="350"> | `up_es44ac_2679.png` |
 | **Union Pacific DDA40X 6936** | <img src="assets/up_dda40x_6936.png" width="350"> | `up_dda40x_6936.png` |
-
-All locomotive images are loaded from the repository's `assets/` directory.
 
 ## Special Train Appearances
 
@@ -78,18 +76,23 @@ The entire formation appears together as one continuous train rather than spawni
 
 ### 🚆 Amtrak — Locomotive 162 Passenger Consist
 
-An Amtrak passenger formation featuring locomotive 162 and its silver passenger coaches.
+An Amtrak passenger formation featuring locomotive 162 and its associated passenger cars.
 
-**Formation assets:**
+**Locomotive units:**
 
 | Order | Preview | Asset |
 |---|---|---|
-| 1 | ![Amtrak Coach 21725](assets/amtrak_146_831_consist/01_coach_21725.png) | `01_coach_21725.png` |
-| 2 | ![Amtrak Amcoach 21020](assets/amtrak_146_831_consist/02_amcoach_21020.png) | `02_amcoach_21020.png` |
-| 3 | ![Amtrak Amcoach 21020 Variant](assets/amtrak_146_831_consist/03_amcoach_21020_variant.png) | `03_amcoach_21020_variant.png` |
-| 4 | ![Amtrak Amcoach 21134](assets/amtrak_146_831_consist/04_amcoach_21134.png) | `04_amcoach_21134.png` |
+| 1 | ![Amtrak locomotive unit 21725](assets/amtrak_146_831_consist/01_coach_21725.png) | `01_coach_21725.png` |
+| 2 | ![Amtrak locomotive unit 21020](assets/amtrak_146_831_consist/02_amcoach_21020.png) | `02_amcoach_21020.png` |
 
-**Locomotive views:**
+**Passenger cars:**
+
+| Order | Preview | Asset |
+|---|---|---|
+| 1 | ![Amtrak passenger car 21020](assets/amtrak_146_831_consist/03_amcoach_21020_variant.png) | `03_amcoach_21020_variant.png` |
+| 2 | ![Amtrak passenger car 21134](assets/amtrak_146_831_consist/04_amcoach_21134.png) | `04_amcoach_21134.png` |
+
+**Additional locomotive views:**
 
 <img src="assets/amtrak_146_831_consist/05_locomotive_162_side_a.png" width="700">
 
@@ -97,24 +100,29 @@ An Amtrak passenger formation featuring locomotive 162 and its silver passenger 
 
 ### 🚆 Amtrak Phase V — P42DC No. 24
 
-A second Amtrak formation featuring the P42DC locomotive in Phase V livery with Amfleet passenger coaches.
+A second Amtrak formation featuring the P42DC No. 24 in Phase V livery.
 
-**Passenger coaches:**
+**Locomotive units:**
 
 | Order | Preview | Asset |
 |---|---|---|
-| 1 | ![Amfleet Coach 82766](assets/amtrak_phase_v_consist/01_amfleet_coach_82766.png) | `01_amfleet_coach_82766.png` |
-| 2 | ![Amfleet Coach 82707](assets/amtrak_phase_v_consist/02_amfleet_coach_82707.png) | `02_amfleet_coach_82707.png` |
-| 3 | ![Amfleet Coach 82707 Variant](assets/amtrak_phase_v_consist/03_amfleet_coach_82707_variant.png) | `03_amfleet_coach_82707_variant.png` |
-| 4 | ![Amfleet Coach 21254](assets/amtrak_phase_v_consist/04_amfleet_coach_21254.png) | `04_amfleet_coach_21254.png` |
+| 1 | ![Amtrak locomotive unit 82766](assets/amtrak_phase_v_consist/01_amfleet_coach_82766.png) | `01_amfleet_coach_82766.png` |
+| 2 | ![Amtrak locomotive unit 82707](assets/amtrak_phase_v_consist/02_amfleet_coach_82707.png) | `02_amfleet_coach_82707.png` |
 
-**Locomotive views:**
+**Passenger cars:**
+
+| Order | Preview | Asset |
+|---|---|---|
+| 1 | ![Amfleet passenger car 82707](assets/amtrak_phase_v_consist/03_amfleet_coach_82707_variant.png) | `03_amfleet_coach_82707_variant.png` |
+| 2 | ![Amfleet passenger car 21254](assets/amtrak_phase_v_consist/04_amfleet_coach_21254.png) | `04_amfleet_coach_21254.png` |
+
+**Additional locomotive views:**
 
 <img src="assets/amtrak_phase_v_consist/05_amtrak_p42dc_24_side_a.png" width="700">
 
 <img src="assets/amtrak_phase_v_consist/06_amtrak_p42dc_24_side_b.png" width="700">
 
-The Amtrak folders contain the image assets and their respective asset notes. These collections are documented separately from the regular locomotive rotation.
+The two Amtrak formations are documented as separate asset collections. Their images are not yet integrated into the runtime train rotation.
 
 ## Getting Started
 
@@ -169,7 +177,7 @@ The animation combines locomotive movement, smoke particles, falling snow and a 
 
 When a locomotive leaves the screen, another is selected randomly, avoiding immediate repetition.
 
-Special passenger formations use their own ordered image assets to preserve the complete train composition.
+The Union Pacific No. 988 formation is configured as a rare six-part appearance. The Amtrak formations are currently maintained as separate asset collections.
 
 ## Project Structure
 
@@ -224,12 +232,12 @@ Taskbar-Railroad/
 
 ## Roadmap
 
+- [ ] Integrate Amtrak passenger formations into the train rotation.
 - [ ] Packaged Windows `.exe` build for users without Python.
 - [ ] Configurable speed, snow density and train frequency.
 - [ ] Multi-monitor support.
 - [ ] Optional start-with-Windows toggle.
 - [ ] Additional locomotives and passenger train formations.
-- [ ] More rare special train appearances.
 
 ## License
 
