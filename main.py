@@ -14,7 +14,7 @@ except Exception:
     pass
 
 from PySide6.QtCore import Qt, QTimer, QPointF
-from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QAction, QIcon, QPixmap
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QAction, QIcon, QPixmap, QImage
 from PySide6.QtWidgets import QApplication, QWidget, QSystemTrayIcon, QMenu, QMessageBox
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
@@ -55,6 +55,19 @@ TRAIN_FILES = [
 SPECIAL_TRAIN_DIR = ASSET_DIR / "up_988_consist"
 SPECIAL_TRAIN_FILES = ["1.png", "2.png", "3.png", "4.png", "5.png", "6.png"]
 SPECIAL_TRAIN_CHANCE = 0.035
+TRAIN_COUPLING_GAPS = {
+    "up_988_complete_consist": 0,
+    "amtrak_162_complete_consist": 0,
+    "amtrak_phase_v_24_complete_consist": 0,
+}
+TRAIN_EXHAUST_POINTS = {
+    "csx_7317.png": ((0, 0.68),),
+    "up_es44ac_2679.png": ((0, 0.68),),
+    "up_dda40x_6936.png": ((0, 0.37), (0, 0.68)),
+    "up_988_complete_consist": ((0, 0.68),),
+    "amtrak_162_complete_consist": ((0, 0.68), (1, 0.32)),
+    "amtrak_phase_v_24_complete_consist": ((0, 0.68), (1, 0.32)),
+}
 TRAIN_HEIGHT = 48
 TRAIN_SPEED = 1.8
 MIN_GAP_SECONDS = 2.5
@@ -95,7 +108,9 @@ class WinterExpress(QWidget):
         self.train_parts = []
         self.train_name = ""
         self.train_width = 0
-        self.locomotive_width = 0
+        self.train_part_bounds = []
+        self.train_part_offsets = []
+        self.train_coupling_gap = 0
         self.smoke = []
         self.available_trains = self.load_available_trains()
         self.special_train_parts = self.load_special_train()
@@ -149,33 +164,13 @@ class WinterExpress(QWidget):
                 available.append((filename, [scaled]))
 
         amtrak_formations = [
-            (
-                "amtrak_162_complete_consist",
-                ASSET_DIR / "amtrak_146_831_consist",
-                [
-                    "05_locomotive_162_side_a.png",
-                    "01_coach_21725.png",
-                    "02_amcoach_21020.png",
-                    "03_amcoach_21020_variant.png",
-                    "04_amcoach_21134.png",
-                ],
-            ),
-            (
-                "amtrak_phase_v_24_complete_consist",
-                ASSET_DIR / "amtrak_phase_v_consist",
-                [
-                    "05_amtrak_p42dc_24_side_a.png",
-                    "01_amfleet_coach_82766.png",
-                    "02_amfleet_coach_82707.png",
-                    "03_amfleet_coach_82707_variant.png",
-                    "04_amfleet_coach_21254.png",
-                ],
-            ),
+            ("amtrak_162_complete_consist", ASSET_DIR / "amtrak_146_831_consist"),
+            ("amtrak_phase_v_24_complete_consist", ASSET_DIR / "amtrak_phase_v_consist"),
         ]
 
-        for name, directory, filenames in amtrak_formations:
+        for name, directory in amtrak_formations:
             parts = []
-            for filename in filenames:
+            for filename in ["1.png", "2.png", "3.png", "4.png", "5.png", "6.png"]:
                 path = directory / filename
                 if not path.exists():
                     parts = []
@@ -205,7 +200,11 @@ class WinterExpress(QWidget):
         return parts
 
     def load_random_train(self):
-        use_special = bool(self.special_train_parts) and random.random() < SPECIAL_TRAIN_CHANCE
+        use_special = (
+            bool(self.special_train_parts)
+            and self.train_name != "up_988_complete_consist"
+            and random.random() < SPECIAL_TRAIN_CHANCE
+        )
         if use_special:
             self.train_name = "up_988_complete_consist"
             self.train_parts = self.special_train_parts
@@ -214,10 +213,32 @@ class WinterExpress(QWidget):
             if len(choices) > 1 and self.train_name:
                 choices = [item for item in choices if item[0] != self.train_name] or choices
             self.train_name, self.train_parts = random.choice(choices)
-        self.train_width = sum(part.width() for part in self.train_parts)
-        self.locomotive_width = self.train_parts[0].width()
+        self.train_coupling_gap = TRAIN_COUPLING_GAPS.get(self.train_name, 0)
+        self.train_part_bounds = [self.visible_bounds(part) for part in self.train_parts]
+        self.train_width = sum(right - left for left, _, right, _ in self.train_part_bounds) + self.train_coupling_gap * (len(self.train_parts) - 1)
+        self.train_part_offsets = []
+        part_offset = 0
+        for left, _, right, _ in self.train_part_bounds:
+            self.train_part_offsets.append(part_offset)
+            part_offset += right - left + self.train_coupling_gap
         self.x = self.logical_width + 20
         self.smoke = []
+
+    def visible_bounds(self, pixmap):
+        image = pixmap.toImage().convertToFormat(QImage.Format.Format_ARGB32)
+        left = image.width()
+        top = image.height()
+        right = bottom = -1
+        for y in range(image.height()):
+            for x in range(image.width()):
+                if image.pixel(x, y) >> 24:
+                    left = min(left, x)
+                    top = min(top, y)
+                    right = max(right, x + 1)
+                    bottom = max(bottom, y + 1)
+        if right < 0:
+            return 0, 0, image.width(), image.height()
+        return left, top, right, bottom
 
     def new_flake(self, x, y):
         return {
@@ -231,20 +252,23 @@ class WinterExpress(QWidget):
         }
 
     def emit_smoke(self):
-        if random.random() > 0.42:
-            return
-        exhaust_x = self.x + self.locomotive_width * 0.68
-        exhaust_y = self.train_y + 2
-        self.smoke.append({
-            "x": exhaust_x + random.uniform(-2, 2),
-            "y": exhaust_y,
-            "vx": random.uniform(0.10, 0.42),
-            "vy": random.uniform(-0.75, -0.35),
-            "r": random.uniform(2.0, 3.5),
-            "life": random.uniform(55, 85),
-            "max_life": 85,
-            "phase": random.uniform(0, math.tau),
-        })
+        points = TRAIN_EXHAUST_POINTS.get(self.train_name, ((0, 0.68),))
+        for part_index, position in points:
+            if random.random() > 0.42:
+                continue
+            left, _, right, _ = self.train_part_bounds[part_index]
+            exhaust_x = self.x + self.train_part_offsets[part_index] + (right - left) * position
+            exhaust_y = self.train_y + 2
+            self.smoke.append({
+                "x": exhaust_x + random.uniform(-2, 2),
+                "y": exhaust_y,
+                "vx": random.uniform(0.10, 0.42),
+                "vy": random.uniform(-0.75, -0.35),
+                "r": random.uniform(3.0, 4.5),
+                "life": random.uniform(55, 85),
+                "max_life": 85,
+                "phase": random.uniform(0, math.tau),
+            })
 
     def animate_snow(self):
         if self.paused:
@@ -342,9 +366,9 @@ class WinterExpress(QWidget):
             painter.drawEllipse(QPointF(puff["x"], puff["y"]), puff["r"] * 1.25, puff["r"])
         if self.wait_frames == 0:
             part_x = self.x
-            for part in self.train_parts:
-                painter.drawPixmap(int(part_x), self.train_y, part)
-                part_x += part.width() - (8 if self.train_name == "up_988_complete_consist" else 0)
+            for part, (left, _, right, _) in zip(self.train_parts, self.train_part_bounds):
+                painter.drawPixmap(int(part_x - left), self.train_y, part)
+                part_x += right - left + self.train_coupling_gap
 
         painter.setPen(Qt.PenStyle.NoPen)
         for flake in self.flakes:
