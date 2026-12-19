@@ -1,0 +1,316 @@
+import ctypes
+import math
+import random
+import sys
+from pathlib import Path
+from ctypes import wintypes
+
+if sys.platform != "win32":
+    raise SystemExit("Windows only")
+
+try:
+    ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
+except Exception:
+    pass
+
+from PySide6.QtCore import Qt, QTimer, QPointF
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QAction, QIcon, QPixmap
+from PySide6.QtWidgets import QApplication, QWidget, QSystemTrayIcon, QMenu, QMessageBox
+
+user32 = ctypes.WinDLL("user32", use_last_error=True)
+GetWindowLongPtr = getattr(user32, "GetWindowLongPtrW", user32.GetWindowLongW)
+SetWindowLongPtr = getattr(user32, "SetWindowLongPtrW", user32.SetWindowLongW)
+GetWindowLongPtr.argtypes = [wintypes.HWND, ctypes.c_int]
+GetWindowLongPtr.restype = ctypes.c_ssize_t
+SetWindowLongPtr.argtypes = [wintypes.HWND, ctypes.c_int, ctypes.c_ssize_t]
+SetWindowLongPtr.restype = ctypes.c_ssize_t
+user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
+user32.FindWindowW.restype = wintypes.HWND
+user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+user32.GetWindowRect.restype = wintypes.BOOL
+user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT]
+user32.SetWindowPos.restype = wintypes.BOOL
+
+GWL_EXSTYLE = -20
+WS_EX_TRANSPARENT = 0x20
+WS_EX_LAYERED = 0x80000
+WS_EX_TOOLWINDOW = 0x80
+WS_EX_NOACTIVATE = 0x08000000
+SWP_NOACTIVATE = 0x10
+SWP_SHOWWINDOW = 0x40
+HWND_TOPMOST = wintypes.HWND(-1)
+
+ASSET_DIR = Path(__file__).parent / "assets"
+TRAIN_FILES = [
+    "csx_7317.png",
+    "southern_pacific_8489.png",
+    "orange_3389.png",
+    "up_es44ac_2679.png",
+    "up_dda40x_6936.png",
+]
+TRAIN_HEIGHT = 48
+TRAIN_SPEED = 1.8
+MIN_GAP_SECONDS = 2.5
+MAX_GAP_SECONDS = 4.5
+SNOW_HEIGHT = 48
+OVERLAY_HEIGHT = 82
+TIMER_INTERVAL = 33
+
+
+def get_taskbar():
+    hwnd = user32.FindWindowW("Shell_TrayWnd", None)
+    if not hwnd:
+        raise RuntimeError("Windows taskbar was not found.")
+    rect = wintypes.RECT()
+    if not user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+        raise ctypes.WinError(ctypes.get_last_error())
+    try:
+        scale = user32.GetDpiForWindow(hwnd) / 96.0
+    except Exception:
+        scale = 1.0
+    return rect, scale
+
+
+class WinterExpress(QWidget):
+    def __init__(self, rect, scale):
+        super().__init__()
+        self.scale = scale
+        self.screen_width_px = rect.right - rect.left
+        self.logical_width = max(1, round(self.screen_width_px / scale))
+        self.overlay_height = OVERLAY_HEIGHT
+        self.snow_offset = self.overlay_height - SNOW_HEIGHT
+        self.train_height = TRAIN_HEIGHT
+        self.train_y = self.overlay_height - self.train_height - 2
+        self.speed = TRAIN_SPEED
+        self.x = self.logical_width + 700.0
+        self.train = None
+        self.train_name = ""
+        self.train_width = 0
+        self.smoke = []
+        self.available_trains = self.load_available_trains()
+        self.wait_frames = 0
+        self.paused = False
+        self.snow_base_y = SNOW_HEIGHT - 7
+        self.ridge = []
+        x = 0.0
+        while x <= self.logical_width + 12:
+            y = self.snow_base_y - random.uniform(1, 5)
+            if random.random() < 0.17:
+                y -= random.uniform(2, 5)
+            self.ridge.append(QPointF(x, y))
+            x += random.uniform(7, 15)
+        count = max(35, self.logical_width // 18)
+        self.flakes = [
+            self.new_flake(random.uniform(0, self.logical_width), random.uniform(-SNOW_HEIGHT, self.snow_base_y - 3))
+            for _ in range(count)
+        ]
+        self.load_random_train()
+
+        self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Tool | Qt.WindowType.WindowStaysOnTopHint)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+        self.setAttribute(Qt.WidgetAttribute.WA_QuitOnClose, False)
+        self.resize(self.logical_width, self.overlay_height)
+        self.show()
+        QApplication.processEvents()
+
+        native = wintypes.HWND(int(self.winId()))
+        style = GetWindowLongPtr(native, GWL_EXSTYLE)
+        SetWindowLongPtr(native, GWL_EXSTYLE, style | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)
+        top = rect.top - round(self.overlay_height * scale)
+        if not user32.SetWindowPos(native, HWND_TOPMOST, rect.left, top, self.screen_width_px, round(self.overlay_height * scale), SWP_NOACTIVATE | SWP_SHOWWINDOW):
+            raise ctypes.WinError(ctypes.get_last_error())
+
+        self.timer = QTimer(self)
+        self.timer.timeout.connect(self.update_scene)
+        self.timer.start(TIMER_INTERVAL)
+
+    def load_available_trains(self):
+        available = []
+        for filename in TRAIN_FILES:
+            path = ASSET_DIR / filename
+            if not path.exists():
+                continue
+            image = QPixmap(str(path))
+            if not image.isNull():
+                available.append((filename, image.scaledToHeight(self.train_height, Qt.TransformationMode.SmoothTransformation)))
+        if not available:
+            raise RuntimeError("No locomotive PNGs found in the assets folder.")
+        return available
+
+    def load_random_train(self):
+        choices = self.available_trains
+        if len(choices) > 1 and self.train_name:
+            choices = [item for item in choices if item[0] != self.train_name] or choices
+        self.train_name, self.train = random.choice(choices)
+        self.train_width = self.train.width()
+        self.x = self.logical_width + 20
+        self.smoke = []
+
+    def new_flake(self, x, y):
+        return {
+            "x": x,
+            "y": y,
+            "speed": random.uniform(0.7, 1.8),
+            "drift": random.uniform(-0.35, 0.35),
+            "radius": random.choice([0.65, 0.8, 1.0, 1.25, 1.5]),
+            "alpha": random.randint(130, 240),
+            "phase": random.uniform(0, math.tau),
+        }
+
+    def emit_smoke(self):
+        if random.random() > 0.42:
+            return
+        exhaust_x = self.x + self.train_width * 0.68
+        exhaust_y = self.train_y + 2
+        self.smoke.append({
+            "x": exhaust_x + random.uniform(-2, 2),
+            "y": exhaust_y,
+            "vx": random.uniform(0.10, 0.42),
+            "vy": random.uniform(-0.75, -0.35),
+            "r": random.uniform(2.0, 3.5),
+            "life": random.uniform(55, 85),
+            "max_life": 85,
+            "phase": random.uniform(0, math.tau),
+        })
+
+    def animate_snow(self):
+        if self.paused:
+            return
+        for flake in self.flakes:
+            flake["phase"] += 0.05
+            flake["x"] += flake["drift"] + math.sin(flake["phase"]) * 0.2
+            flake["y"] += flake["speed"]
+            if flake["x"] < 0:
+                flake["x"] = self.logical_width
+            elif flake["x"] > self.logical_width:
+                flake["x"] = 0
+            if flake["y"] >= self.snow_base_y - 1:
+                flake.update(self.new_flake(random.uniform(0, self.logical_width), -random.uniform(2, 18)))
+
+    def update_scene(self):
+        self.animate_snow()
+        if not self.paused:
+            if self.wait_frames > 0:
+                self.wait_frames -= 1
+                if self.wait_frames == 0:
+                    self.load_random_train()
+            else:
+                self.x -= self.speed
+                if self.x < -self.train_width - 30:
+                    self.wait_frames = random.randint(round(MIN_GAP_SECONDS * 1000 / TIMER_INTERVAL), round(MAX_GAP_SECONDS * 1000 / TIMER_INTERVAL))
+                    self.smoke = []
+                else:
+                    self.emit_smoke()
+                    alive = []
+                    for puff in self.smoke:
+                        puff["phase"] += 0.035
+                        puff["x"] += puff["vx"] + math.sin(puff["phase"]) * 0.12
+                        puff["y"] += puff["vy"]
+                        puff["r"] += 0.045
+                        puff["life"] -= 1
+                        if puff["life"] > 0:
+                            alive.append(puff)
+                    self.smoke = alive
+        self.update()
+
+    def paint_snowbank(self, painter):
+        if not self.ridge:
+            return
+        snow = QPainterPath()
+        snow.moveTo(0, self.snow_base_y + 3)
+        snow.lineTo(self.ridge[0])
+        for index in range(1, len(self.ridge)):
+            previous = self.ridge[index - 1]
+            current = self.ridge[index]
+            middle = QPointF((previous.x() + current.x()) / 2, (previous.y() + current.y()) / 2)
+            snow.quadTo(previous, middle)
+        snow.lineTo(self.logical_width, self.snow_base_y + 3)
+        snow.closeSubpath()
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(239, 247, 255, 245))
+        painter.drawPath(snow)
+        edge = QPainterPath()
+        edge.moveTo(self.ridge[0])
+        for index in range(1, len(self.ridge)):
+            previous = self.ridge[index - 1]
+            current = self.ridge[index]
+            middle = QPointF((previous.x() + current.x()) / 2, (previous.y() + current.y()) / 2)
+            edge.quadTo(previous, middle)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.setPen(QPen(QColor(255, 255, 255, 245), 1.2))
+        painter.drawPath(edge)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        for puff in self.smoke:
+            fade = max(0.0, min(1.0, puff["life"] / puff["max_life"]))
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(105, 110, 116, int(65 * fade)))
+            painter.drawEllipse(QPointF(puff["x"], puff["y"]), puff["r"] * 1.25, puff["r"])
+        if self.wait_frames == 0:
+            painter.drawPixmap(int(self.x), self.train_y, self.train)
+
+        painter.setPen(Qt.PenStyle.NoPen)
+        for flake in self.flakes:
+            painter.setBrush(QColor(250, 252, 255, flake["alpha"]))
+            painter.drawEllipse(QPointF(flake["x"], flake["y"] + self.snow_offset), flake["radius"], flake["radius"])
+
+        painter.save()
+        painter.translate(0, self.snow_offset)
+        self.paint_snowbank(painter)
+        painter.restore()
+
+        painter.end()
+
+
+def make_icon():
+    pixmap = QPixmap(32, 32)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setPen(QPen(QColor(225, 245, 255), 2))
+    painter.drawLine(16, 3, 16, 29)
+    painter.drawLine(4, 10, 28, 22)
+    painter.drawLine(4, 22, 28, 10)
+    painter.drawLine(9, 5, 23, 27)
+    painter.drawLine(9, 27, 23, 5)
+    painter.end()
+    return QIcon(pixmap)
+
+
+def main():
+    app = QApplication(sys.argv)
+    app.setQuitOnLastWindowClosed(False)
+    try:
+        rect, scale = get_taskbar()
+        overlay = WinterExpress(rect, scale)
+    except Exception as error:
+        QMessageBox.critical(None, "Diesel Winter Express", str(error))
+        return 1
+
+    tray = QSystemTrayIcon(make_icon(), app)
+    tray.setToolTip("Taskbar Snow")
+    menu = QMenu()
+    pause_action = QAction("Pause snowfall", menu)
+    exit_action = QAction("Exit", menu)
+
+    def toggle_pause():
+        overlay.paused = not overlay.paused
+        pause_action.setText("Resume snowfall" if overlay.paused else "Pause snowfall")
+
+    pause_action.triggered.connect(toggle_pause)
+    exit_action.triggered.connect(app.quit)
+    menu.addAction(pause_action)
+    menu.addSeparator()
+    menu.addAction(exit_action)
+    tray.setContextMenu(menu)
+    tray.show()
+    return app.exec()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
