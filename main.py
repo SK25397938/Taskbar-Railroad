@@ -61,6 +61,11 @@ FREIGHT_FORMATIONS = (
     ("centerbeam_csx_consist", "Centerbeam Flatcar and CSX Boxcar", 33, (1, 2, 3)),
     ("autorack_consist", "Autorack", 57, (1, 2, 3, 4, 25, 26)),
 )
+UP_FREIGHT_FORMATIONS = (
+    ("up_autorack_consist", "UP autotrack", 21, (1,)),
+    ("up_boxcar_consist", "Union Pacific Boxcar", 32, (1, 2)),
+    ("up_double_stack_consist", "Double-stack Well Car", 33, (1, 2, 3)),
+)
 TRAIN_COUPLING_GAPS = {
     "up_988_complete_consist": 0,
     "amtrak_162_complete_consist": 0,
@@ -68,6 +73,9 @@ TRAIN_COUPLING_GAPS = {
     "coal_hopper_consist": 0,
     "centerbeam_csx_consist": 0,
     "autorack_consist": 0,
+    "up_autorack_consist": 0,
+    "up_boxcar_consist": 0,
+    "up_double_stack_consist": 0,
 }
 TRAIN_EXHAUST_POINTS = {
     "csx_7317.png": ((0, 0.68),),
@@ -79,6 +87,9 @@ TRAIN_EXHAUST_POINTS = {
     "coal_hopper_consist": ((0, 0.68), (1, 0.68)),
     "centerbeam_csx_consist": ((0, 0.68), (1, 0.68), (2, 0.68)),
     "autorack_consist": ((0, 0.68), (1, 0.68), (2, 0.68), (3, 0.68), (4, 0.68), (5, 0.68)),
+    "up_autorack_consist": ((0, 0.68),),
+    "up_boxcar_consist": ((0, 0.68), (1, 0.68)),
+    "up_double_stack_consist": ((0, 0.68), (1, 0.68), (2, 0.68)),
 }
 TRAIN_HEIGHT = 48
 TRAIN_SPEED = 2
@@ -87,7 +98,6 @@ MAX_GAP_SECONDS = 4.5
 SNOW_HEIGHT = 48
 OVERLAY_HEIGHT = 82
 TIMER_INTERVAL = 33
-
 
 def get_taskbar():
     hwnd = user32.FindWindowW("Shell_TrayWnd", None)
@@ -101,7 +111,6 @@ def get_taskbar():
     except Exception:
         scale = 1.0
     return hwnd, rect, scale
-
 
 class WinterExpress(QWidget):
     def __init__(self, taskbar_hwnd, rect, scale):
@@ -144,7 +153,6 @@ class WinterExpress(QWidget):
             for _ in range(count)
         ]
         self.load_random_train()
-
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Tool | Qt.WindowType.WindowStaysOnTopHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, True)
@@ -153,14 +161,12 @@ class WinterExpress(QWidget):
         self.resize(self.logical_width, self.overlay_height)
         self.show()
         QApplication.processEvents()
-
         native = wintypes.HWND(int(self.winId()))
         style = GetWindowLongPtr(native, GWL_EXSTYLE)
         SetWindowLongPtr(native, GWL_EXSTYLE, style | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)
         top = rect.top - round((self.overlay_height - 1) * scale)
         if not user32.SetWindowPos(native, HWND_TOPMOST, rect.left, top, self.screen_width_px, round(self.overlay_height * scale), SWP_NOACTIVATE | SWP_SHOWWINDOW):
             raise ctypes.WinError(ctypes.get_last_error())
-
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.update_scene)
         self.timer.start(TIMER_INTERVAL)
@@ -175,12 +181,10 @@ class WinterExpress(QWidget):
             if not image.isNull():
                 scaled = image.scaledToHeight(self.train_height, Qt.TransformationMode.SmoothTransformation)
                 available.append((filename, [scaled]))
-
         amtrak_formations = [
             ("amtrak_162_complete_consist", ASSET_DIR / "amtrak_146_831_consist"),
             ("amtrak_phase_v_24_complete_consist", ASSET_DIR / "amtrak_phase_v_consist"),
         ]
-
         for name, directory in amtrak_formations:
             parts = []
             for filename in ["1.png", "2.png", "3.png", "4.png", "5.png", "6.png"]:
@@ -195,10 +199,8 @@ class WinterExpress(QWidget):
                 parts.append(image.scaledToHeight(self.train_height, Qt.TransformationMode.SmoothTransformation))
             if parts:
                 available.append((name, parts))
-
-        for formation in FREIGHT_FORMATIONS[:2]:
+        for formation in FREIGHT_FORMATIONS[:2] + UP_FREIGHT_FORMATIONS:
             available.append((formation[0], self.load_freight_formation(formation)))
-
         if not available:
             raise RuntimeError("No locomotive PNGs found in the assets folder.")
         return available
@@ -399,19 +401,16 @@ class WinterExpress(QWidget):
             for part, (left, _, right, _) in zip(self.train_parts, self.train_part_bounds):
                 painter.drawPixmap(int(part_x - left), self.train_y, part)
                 part_x += right - left + self.train_coupling_gap
-
         painter.setPen(Qt.PenStyle.NoPen)
         for flake in self.flakes:
             painter.setBrush(QColor(250, 252, 255, flake["alpha"]))
             painter.drawEllipse(QPointF(flake["x"], flake["y"] + self.snow_offset), flake["radius"], flake["radius"])
-
         painter.save()
         painter.translate(0, self.snow_offset)
         self.paint_snowbank(painter)
         painter.restore()
 
         painter.end()
-
 
 def make_icon():
     pixmap = QPixmap(32, 32)
@@ -427,7 +426,6 @@ def make_icon():
     painter.end()
     return QIcon(pixmap)
 
-
 def main():
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
@@ -437,7 +435,6 @@ def main():
     except Exception as error:
         QMessageBox.critical(None, "Diesel Winter Express", str(error))
         return 1
-
     tray = QSystemTrayIcon(make_icon(), app)
     tray.setToolTip("Taskbar Snow")
     menu = QMenu()
@@ -447,7 +444,6 @@ def main():
     def toggle_pause():
         overlay.paused = not overlay.paused
         pause_action.setText("Resume snowfall" if overlay.paused else "Pause snowfall")
-
     pause_action.triggered.connect(toggle_pause)
     exit_action.triggered.connect(app.quit)
     menu.addAction(pause_action)
@@ -456,7 +452,6 @@ def main():
     tray.setContextMenu(menu)
     tray.show()
     return app.exec()
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

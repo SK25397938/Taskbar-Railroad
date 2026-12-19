@@ -4,7 +4,7 @@
 
 **A lightweight Windows overlay that turns your taskbar into a snowy railway scene.**
 
-Locomotives roll across the bottom of your screen while snow falls and smoke trails behind them.
+Locomotives and complete passenger and freight trains roll across the bottom of your screen while snow falls and smoke trails behind locomotives.
 
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-blue)
 ![Python](https://img.shields.io/badge/python-3.10%2B-yellow)
@@ -18,6 +18,8 @@ Locomotives roll across the bottom of your screen while snow falls and smoke tra
 
 - [Features](#features)
 - [The Locomotives](#the-locomotives)
+- [Passenger Train Formations](#passenger-train-formations)
+- [Freight Train Formations](#freight-train-formations)
 - [Special Train Appearances](#special-train-appearances)
 - [Getting Started](#getting-started)
 - [Controls](#controls)
@@ -32,26 +34,33 @@ Locomotives roll across the bottom of your screen while snow falls and smoke tra
 ## Features
 
 - **Transparent overlay:** Always-on-top, click-through window positioned just above the taskbar.
-- **Animated trains:** Locomotives travel across the screen.
+- **Animated trains:** Locomotives and complete train formations travel across the screen.
 - **Winter atmosphere:** Falling snow and a foreground snowbank.
-- **Smoke particles:** Trails drift behind locomotives.
-- **Smart rotation:** Random train selection without immediately repeating the previous train.
-- **Special appearances:** Complete passenger train formations.
+- **Smoke particles:** Independent smoke emitters for locomotive sections.
+- **Smart rotation:** Random train selection without immediately repeating the previous formation.
+- **Complete formations:** Passenger and freight cars travel together in their original sequence.
+- **Special appearances:** Rare complete passenger train formations.
 - **System-tray controls:** Pause, resume or exit.
 - **Single combined overlay:** Train and snowfall share one window and timer.
 
 ## The Locomotives
 
-| Locomotive | Preview | Asset |
-|---|---|---|
-| **CSX 7317** | <img src="assets/csx_7317.png" width="350"> | `csx_7317.png` |
-| **Union Pacific ES44AC 2679** | <img src="assets/up_es44ac_2679.png" width="350"> | `up_es44ac_2679.png` |
-| **Union Pacific DDA40X 6936** | <img src="assets/up_dda40x_6936.png" width="350"> | `up_dda40x_6936.png` |
-| **EMD SD40-2** | <img src="assets/Autorack/25.png" width="350"> | `Autorack/25.png` |
-| **GE ET44AH** | <img src="assets/Coal Hopper/2.png" width="350"> | `Coal Hopper/2.png` |
-| **GE AC4400CW** | <img src="assets/Autorack/1.png" width="350"> | `Autorack/1.png` |
+| Locomotive | Asset |
+|---|---|
+| **CSX 7317** | `csx_7317.png` |
+| **Union Pacific ES44AC 2679** | `up_es44ac_2679.png` |
+| **Union Pacific DDA40X 6936** | `up_dda40x_6936.png` |
+| **EMD SD40-2** | `Autorack/25.png` |
+| **GE ET44AH** | `Coal Hopper/2.png` |
+| **GE AC4400CW** | `Autorack/1.png` |
+| **GE ES44AC** | `Union Pacific Boxcar/1.png` |
+| **GE ET44AH** | `Union Pacific Boxcar/2.png` |
+| **EMD SD70ACe** | `Double-stack Well Car/1.png` |
+| **GE C44ACCTE** | `Double-stack Well Car/3.png` |
 
-## Special Train Appearances
+The locomotive assets are also used as components of their respective complete freight formations.
+
+## Passenger Train Formations
 
 ### 🚂 Union Pacific No. 988 — Complete Passenger Consist
 
@@ -61,14 +70,14 @@ The entire formation appears together as one continuous train rather than spawni
 
 **Complete six-part formation:**
 
-| Order | Preview | Asset |
-|---|---|---|
-| 1 | ![UP 988 Part 1](assets/up_988_consist/1.png) | `1.png` |
-| 2 | ![UP 988 Part 2](assets/up_988_consist/2.png) | `2.png` |
-| 3 | ![UP 988 Part 3](assets/up_988_consist/3.png) | `3.png` |
-| 4 | ![UP 988 Part 4](assets/up_988_consist/4.png) | `4.png` |
-| 5 | ![UP 988 Part 5](assets/up_988_consist/5.png) | `5.png` |
-| 6 | ![UP 988 Part 6](assets/up_988_consist/6.png) | `6.png` |
+| Order | Asset |
+|---|---|
+| 1 | `up_988_consist/1.png` |
+| 2 | `up_988_consist/2.png` |
+| 3 | `up_988_consist/3.png` |
+| 4 | `up_988_consist/4.png` |
+| 5 | `up_988_consist/5.png` |
+| 6 | `up_988_consist/6.png` |
 
 **Appearance rules:**
 
@@ -80,45 +89,106 @@ The entire formation appears together as one continuous train rather than spawni
 
 ### 🚆 Amtrak — Locomotive 162 Passenger Consist
 
-An Amtrak passenger formation featuring locomotive 162 and its associated passenger coaches.
+An Amtrak passenger formation featuring two locomotive units and four passenger coaches.
 
-**Locomotive units:**
+**Assets:**
 
-| Order | Preview | Asset |
-|---|---|---|
-| 1 | ![Amtrak locomotive 1](assets/amtrak_146_831_consist/1.png) | `1.png` |
-| 2 | ![Amtrak locomotive 2](assets/amtrak_146_831_consist/2.png) | `2.png` |
-
-**Passenger coaches:**
-
-| Order | Preview | Asset |
-|---|---|---|
-| 1 | ![Amtrak passenger coach 1](assets/amtrak_146_831_consist/3.png) | `3.png` |
-| 2 | ![Amtrak passenger coach 2](assets/amtrak_146_831_consist/4.png) | `4.png` |
-| 3 | ![Amtrak passenger coach 3](assets/amtrak_146_831_consist/5.png) | `5.png` |
-| 4 | ![Amtrak passenger coach 4](assets/amtrak_146_831_consist/6.png) | `6.png` |
+- Locomotives: `amtrak_146_831_consist/1.png`, `2.png`
+- Passenger coaches: `amtrak_146_831_consist/3.png` through `6.png`
 
 ### 🚆 Amtrak Phase V — P42DC No. 24
 
-A second Amtrak formation featuring the P42DC No. 24 in Phase V livery.
+A second Amtrak formation featuring two locomotive units and four passenger coaches.
 
-**Locomotive units:**
+**Assets:**
 
-| Order | Preview | Asset |
-|---|---|---|
-| 1 | ![Amtrak Phase V locomotive 1](assets/amtrak_phase_v_consist/1.png) | `1.png` |
-| 2 | ![Amtrak Phase V locomotive 2](assets/amtrak_phase_v_consist/2.png) | `2.png` |
+- Locomotives: `amtrak_phase_v_consist/1.png`, `2.png`
+- Passenger coaches: `amtrak_phase_v_consist/3.png` through `6.png`
 
-**Passenger coaches:**
+Both Amtrak formations participate in the regular train rotation.
 
-| Order | Preview | Asset |
-|---|---|---|
-| 1 | ![Amfleet passenger coach 1](assets/amtrak_phase_v_consist/3.png) | `3.png` |
-| 2 | ![Amfleet passenger coach 2](assets/amtrak_phase_v_consist/4.png) | `4.png` |
-| 3 | ![Amfleet passenger coach 3](assets/amtrak_phase_v_consist/5.png) | `5.png` |
-| 4 | ![Amfleet passenger coach 4](assets/amtrak_phase_v_consist/6.png) | `6.png` |
+## Freight Train Formations
 
-Both Amtrak formations are included in the regular train rotation and are not rare appearances.
+### 🚛 CSX Freight Formations
+
+Three complete CSX freight formations are included.
+
+| Formation | Locomotives | Freight cars |
+|---|---:|---:|
+| Coal Hopper | 2 | 20 |
+| Centerbeam Flatcar and CSX Boxcar | 3 | 30 |
+| Autorack | 6 | 51 |
+
+**Coal Hopper**
+- Folder: `Coal Hopper/`
+- Locomotives: `1.png`, `2.png`
+- Remaining images: 20 freight cars.
+
+**Centerbeam Flatcar and CSX Boxcar**
+- Folder: `Centerbeam Flatcar and CSX Boxcar/`
+- Locomotives: `1.png`, `2.png`, `3.png`
+- Remaining images: 30 freight cars.
+
+**Autorack**
+- Folder: `Autorack/`
+- Locomotives: `1.png`, `2.png`, `3.png`, `4.png`, `25.png`, `26.png`
+- Freight cars: All other numbered images.
+- Total: 57 images, comprising 6 locomotives and 51 freight cars.
+
+The Autorack formation is a rare appearance with an approximately 3.5% selection chance.
+
+### 🚛 Union Pacific Freight Formations
+
+Three additional complete Union Pacific freight formations have been added to the regular rotation.
+
+#### 1. Union Pacific Autorack
+
+A vehicle-carrying freight formation.
+
+- Folder: `UP autotrack/`
+- Locomotive: `1.png`
+- Freight cars: `2.png`–`21.png`
+- Total: 1 locomotive and 20 freight cars.
+
+#### 2. Union Pacific Boxcar
+
+A traditional freight formation featuring Union Pacific locomotives and boxcars.
+
+**Locomotives:**
+
+| Asset | Locomotive |
+|---|---|
+| `1.png` | GE ES44AC |
+| `2.png` | GE ET44AH |
+
+- Folder: `Union Pacific Boxcar/`
+- Freight cars: `3.png`–`32.png`
+- Total: 2 locomotives and 30 freight cars.
+
+#### 3. Union Pacific Double-stack Well Car
+
+An intermodal freight formation carrying stacked shipping containers.
+
+**Locomotives:**
+
+| Asset | Locomotive |
+|---|---|
+| `1.png` | EMD SD70ACe |
+| `2.png` | Additional locomotive |
+| `3.png` | GE C44ACCTE |
+
+- Folder: `Double-stack Well Car/`
+- Freight cars: `4.png`–`33.png`
+- Total: 3 locomotives and 30 freight cars.
+
+**UP freight appearance rules:**
+
+- All three formations participate in regular rotation.
+- No rare appearance probability.
+- Locomotives are placed at the front.
+- Freight cars follow in ascending numeric order.
+- Each formation loads exclusively from its own asset folder.
+- Complete formations move together as one train.
 
 ## Getting Started
 
@@ -132,29 +202,29 @@ Both Amtrak formations are included in the regular train rotation and are not ra
 
 1. Clone the repository:
 
-   ```powershell
-   git clone https://github.com/SK25397938/Taskbar-Railroad.git
-   cd Taskbar-Railroad
-   ```
+```powershell
+git clone https://github.com/SK25397938/Taskbar-Railroad.git
+cd Taskbar-Railroad
+```
 
 2. Create and activate a virtual environment:
 
-   ```powershell
-   py -m venv .venv
-   .venv\Scripts\activate
-   ```
+```powershell
+py -m venv .venv
+.venv\Scripts\activate
+```
 
 3. Install dependencies:
 
-   ```powershell
-   python -m pip install -r requirements.txt
-   ```
+```powershell
+python -m pip install -r requirements.txt
+```
 
 4. Start the application:
 
-   ```powershell
-   python main.py
-   ```
+```powershell
+python main.py
+```
 
 ## Controls
 
@@ -169,11 +239,13 @@ Everything is handled from the system-tray icon.
 
 `main.py` creates a single transparent, borderless Windows overlay positioned above the taskbar.
 
-The animation combines locomotive movement, smoke particles, falling snow and a foreground snowbank. The train moves behind the snowbank while snowflakes can overlap the locomotive.
+The animation combines train movement, smoke particles, falling snow and a foreground snowbank. Trains move behind the snowbank while snowflakes can overlap the locomotives.
 
-When a train leaves the screen, another is selected randomly, avoiding immediate repetition.
+When a train leaves the screen, another formation is selected randomly, avoiding immediate repetition whenever alternatives are available.
 
-The standard locomotives and both Amtrak formations participate in the regular rotation. The Union Pacific No. 988 formation remains a rare six-part appearance with an approximately 3.5% selection chance.
+Standard locomotives, Amtrak passenger trains, CSX freight formations and Union Pacific freight formations participate in regular rotation.
+
+The Union Pacific No. 988 passenger formation and CSX Autorack formation have independent rare selection chances of approximately 3.5% each.
 
 ## Project Structure
 
@@ -184,28 +256,14 @@ Taskbar-Railroad/
 │   ├── up_es44ac_2679.png
 │   ├── up_dda40x_6936.png
 │   ├── up_988_consist/
-│   │   ├── 1.png
-│   │   ├── 2.png
-│   │   ├── 3.png
-│   │   ├── 4.png
-│   │   ├── 5.png
-│   │   └── 6.png
 │   ├── amtrak_146_831_consist/
-│   │   ├── 1.png
-│   │   ├── 2.png
-│   │   ├── 3.png
-│   │   ├── 4.png
-│   │   ├── 5.png
-│   │   ├── 6.png
-│   │   └── ASSET_NOTES.md
-│   └── amtrak_phase_v_consist/
-│       ├── 1.png
-│       ├── 2.png
-│       ├── 3.png
-│       ├── 4.png
-│       ├── 5.png
-│       ├── 6.png
-│       └── ASSET_NOTES.md
+│   ├── amtrak_phase_v_consist/
+│   ├── Coal Hopper/
+│   ├── Centerbeam Flatcar and CSX Boxcar/
+│   ├── Autorack/
+│   ├── UP autotrack/
+│   ├── Union Pacific Boxcar/
+│   └── Double-stack Well Car/
 ├── main.py
 ├── snow.py
 ├── build_assets.py
@@ -224,7 +282,7 @@ Taskbar-Railroad/
 | Double snowfall | Make sure `snow.py` isn't running separately |
 | Train sits at the wrong height | Check display scaling and taskbar position |
 | `python` not found | Try `py main.py` |
-| Images don't appear on GitHub | Check that filenames and capitalization match the repository |
+| Images don't appear on GitHub | Check filenames and capitalization against the repository |
 
 ## Roadmap
 
