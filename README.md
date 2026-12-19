@@ -47,6 +47,9 @@ Locomotives roll across the bottom of your screen while snow falls and smoke tra
 | **CSX 7317** | <img src="assets/csx_7317.png" width="350"> | `csx_7317.png` |
 | **Union Pacific ES44AC 2679** | <img src="assets/up_es44ac_2679.png" width="350"> | `up_es44ac_2679.png` |
 | **Union Pacific DDA40X 6936** | <img src="assets/up_dda40x_6936.png" width="350"> | `up_dda40x_6936.png` |
+| **EMD SD40-2** | <img src="assets/Autorack/25.png" width="350"> | `Autorack/25.png` |
+| **GE ET44AH** | <img src="assets/Coal Hopper/2.png" width="350"> | `Coal Hopper/2.png` |
+| **GE AC4400CW** | <img src="assets/Autorack/1.png" width="350"> | `Autorack/1.png` |
 
 ## Special Train Appearances
 

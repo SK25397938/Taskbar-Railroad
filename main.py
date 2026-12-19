@@ -55,10 +55,19 @@ TRAIN_FILES = [
 SPECIAL_TRAIN_DIR = ASSET_DIR / "up_988_consist"
 SPECIAL_TRAIN_FILES = ["1.png", "2.png", "3.png", "4.png", "5.png", "6.png"]
 SPECIAL_TRAIN_CHANCE = 0.035
+AUTORACK_TRAIN_CHANCE = 0.035
+FREIGHT_FORMATIONS = (
+    ("coal_hopper_consist", "Coal Hopper", 22, (1, 2)),
+    ("centerbeam_csx_consist", "Centerbeam Flatcar and CSX Boxcar", 33, (1, 2, 3)),
+    ("autorack_consist", "Autorack", 57, (1, 2, 3, 4, 25, 26)),
+)
 TRAIN_COUPLING_GAPS = {
     "up_988_complete_consist": 0,
     "amtrak_162_complete_consist": 0,
     "amtrak_phase_v_24_complete_consist": 0,
+    "coal_hopper_consist": 0,
+    "centerbeam_csx_consist": 0,
+    "autorack_consist": 0,
 }
 TRAIN_EXHAUST_POINTS = {
     "csx_7317.png": ((0, 0.68),),
@@ -67,6 +76,9 @@ TRAIN_EXHAUST_POINTS = {
     "up_988_complete_consist": ((0, 0.68),),
     "amtrak_162_complete_consist": ((0, 0.68), (1, 0.32)),
     "amtrak_phase_v_24_complete_consist": ((0, 0.68), (1, 0.32)),
+    "coal_hopper_consist": ((0, 0.68), (1, 0.68)),
+    "centerbeam_csx_consist": ((0, 0.68), (1, 0.68), (2, 0.68)),
+    "autorack_consist": ((0, 0.68), (1, 0.68), (2, 0.68), (3, 0.68), (4, 0.68), (5, 0.68)),
 }
 TRAIN_HEIGHT = 48
 TRAIN_SPEED = 2
@@ -114,6 +126,7 @@ class WinterExpress(QWidget):
         self.smoke = []
         self.available_trains = self.load_available_trains()
         self.special_train_parts = self.load_special_train()
+        self.autorack_train_parts = self.load_freight_formation(FREIGHT_FORMATIONS[2])
         self.wait_frames = 0
         self.paused = False
         self.snow_base_y = SNOW_HEIGHT - 7
@@ -183,9 +196,27 @@ class WinterExpress(QWidget):
             if parts:
                 available.append((name, parts))
 
+        for formation in FREIGHT_FORMATIONS[:2]:
+            available.append((formation[0], self.load_freight_formation(formation)))
+
         if not available:
             raise RuntimeError("No locomotive PNGs found in the assets folder.")
         return available
+
+    def load_freight_formation(self, formation):
+        name, folder, count, locomotives = formation
+        directory = ASSET_DIR / folder
+        ordered_numbers = list(locomotives) + [number for number in range(1, count + 1) if number not in locomotives]
+        missing = [number for number in ordered_numbers if not (directory / f"{number}.png").is_file()]
+        if missing:
+            raise RuntimeError(f"{name} is missing image files: {', '.join(f'{number}.png' for number in missing)}")
+        parts = []
+        for number in ordered_numbers:
+            image = QPixmap(str(directory / f"{number}.png"))
+            if image.isNull():
+                raise RuntimeError(f"{name} has an unreadable image: {number}.png")
+            parts.append(image.scaledToHeight(self.train_height, Qt.TransformationMode.SmoothTransformation))
+        return parts
 
     def load_special_train(self):
         parts = []
@@ -200,14 +231,13 @@ class WinterExpress(QWidget):
         return parts
 
     def load_random_train(self):
-        use_special = (
-            bool(self.special_train_parts)
-            and self.train_name != "up_988_complete_consist"
-            and random.random() < SPECIAL_TRAIN_CHANCE
-        )
-        if use_special:
+        rare_roll = random.random()
+        if self.special_train_parts and self.train_name != "up_988_complete_consist" and rare_roll < SPECIAL_TRAIN_CHANCE:
             self.train_name = "up_988_complete_consist"
             self.train_parts = self.special_train_parts
+        elif self.autorack_train_parts and self.train_name != "autorack_consist" and SPECIAL_TRAIN_CHANCE <= rare_roll < SPECIAL_TRAIN_CHANCE + AUTORACK_TRAIN_CHANCE:
+            self.train_name = "autorack_consist"
+            self.train_parts = self.autorack_train_parts
         else:
             choices = self.available_trains
             if len(choices) > 1 and self.train_name:
