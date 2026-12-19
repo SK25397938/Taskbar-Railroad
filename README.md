@@ -6,13 +6,22 @@ A lightweight Windows desktop overlay that brings railway winter scenery to your
 
 Taskbar Railroad currently features five locomotives:
 
-- **CSX 7317**
-- **Southern Pacific 8489**
-- **Orange 3389**
-- **Union Pacific ES44AC 2679**
-- **Union Pacific DDA40X 6936**
+### CSX 7317
+![CSX 7317](assets/csx_7317.png)
 
-All locomotive image assets are stored in the `assets/` directory.
+### Southern Pacific 8489
+![Southern Pacific 8489](assets/southern_pacific_8489.png)
+
+### Orange 3389
+![Orange 3389](assets/orange_3389.png)
+
+### Union Pacific ES44AC 2679
+![Union Pacific ES44AC 2679](assets/up_es44ac_2679.png)
+
+### Union Pacific DDA40X 6936
+![Union Pacific DDA40X 6936](assets/up_dda40x_6936.png)
+
+All locomotive images are loaded directly from the repository's `assets/` directory.
 
 ## Features
 
@@ -62,7 +71,11 @@ All locomotive image assets are stored in the `assets/` directory.
 ```text
 Taskbar-Railroad/
 ├── assets/
-│   └── Locomotive image assets
+│   ├── csx_7317.png
+│   ├── southern_pacific_8489.png
+│   ├── orange_3389.png
+│   ├── up_es44ac_2679.png
+│   └── up_dda40x_6936.png
 ├── main.py
 ├── snow.py
 ├── build_assets.py
