@@ -83,16 +83,16 @@ An Amtrak passenger formation featuring locomotive 162 and its associated passen
 
 | Order | Preview | Asset |
 |---|---|---|
-| 1 | ![Amtrak passenger coach 21725](assets/amtrak_146_831_consist/01_coach_21725.png) | `01_coach_21725.png` |
-| 2 | ![Amtrak passenger coach 21020](assets/amtrak_146_831_consist/02_amcoach_21020.png) | `02_amcoach_21020.png` |
+| 1 | ![Amtrak passenger coach 21725](assets/amtrak_146_831_consist/05_locomotive_162_side_a.png) | `01_coach_21725.png` |
+| 2 | ![Amtrak passenger coach 21020](assets/amtrak_146_831_consist/06_locomotive_162_side_b.png) | `02_amcoach_21020.png` |
 | 3 | ![Amtrak passenger coach 21020 variant](assets/amtrak_146_831_consist/03_amcoach_21020_variant.png) | `03_amcoach_21020_variant.png` |
 | 4 | ![Amtrak passenger coach 21134](assets/amtrak_146_831_consist/04_amcoach_21134.png) | `04_amcoach_21134.png` |
 
 **Locomotive 162 — Additional views:**
 
-<img src="assets/amtrak_146_831_consist/05_locomotive_162_side_a.png" width="700">
+<img src="assets/amtrak_146_831_consist/01_coach_21725.png" width="700">
 
-<img src="assets/amtrak_146_831_consist/06_locomotive_162_side_b.png" width="700">
+<img src="assets/amtrak_146_831_consist/02_amcoach_21020.png" width="700">
 
 ### 🚆 Amtrak Phase V — P42DC No. 24
 
@@ -102,16 +102,16 @@ A second Amtrak formation featuring the P42DC No. 24 in Phase V livery.
 
 | Order | Preview | Asset |
 |---|---|---|
-| 1 | ![Amfleet passenger coach 82766](assets/amtrak_phase_v_consist/01_amfleet_coach_82766.png) | `01_amfleet_coach_82766.png` |
-| 2 | ![Amfleet passenger coach 82707](assets/amtrak_phase_v_consist/02_amfleet_coach_82707.png) | `02_amfleet_coach_82707.png` |
+| 1 | ![Amfleet passenger coach 82766](assets/amtrak_phase_v_consist/05_locomotive_162_side_a.png) | `01_amfleet_coach_82766.png` |
+| 2 | ![Amfleet passenger coach 82707](assets/amtrak_phase_v_consist/06_locomotive_162_side_b.png) | `02_amfleet_coach_82707.png` |
 | 3 | ![Amfleet passenger coach 82707 variant](assets/amtrak_phase_v_consist/03_amfleet_coach_82707_variant.png) | `03_amfleet_coach_82707_variant.png` |
 | 4 | ![Amfleet passenger coach 21254](assets/amtrak_phase_v_consist/04_amfleet_coach_21254.png) | `04_amfleet_coach_21254.png` |
 
 **P42DC No. 24 — Additional locomotive views:**
 
-<img src="assets/amtrak_phase_v_consist/05_amtrak_p42dc_24_side_a.png" width="700">
+<img src="assets/amtrak_phase_v_consist/01_amfleet_coach_82766.png" width="700">
 
-<img src="assets/amtrak_phase_v_consist/06_amtrak_p42dc_24_side_b.png" width="700">
+<img src="assets/amtrak_phase_v_consist/02_amfleet_coach_82707.png" width="700">
 
 The two Amtrak formations are documented as separate asset collections. Their images are not yet integrated into the runtime train rotation.
 
