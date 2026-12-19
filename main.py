@@ -28,6 +28,11 @@ user32.FindWindowW.argtypes = [wintypes.LPCWSTR, wintypes.LPCWSTR]
 user32.FindWindowW.restype = wintypes.HWND
 user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
 user32.GetWindowRect.restype = wintypes.BOOL
+user32.GetForegroundWindow.restype = wintypes.HWND
+user32.IsWindowVisible.argtypes = [wintypes.HWND]
+user32.IsWindowVisible.restype = wintypes.BOOL
+user32.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]
+user32.GetAncestor.restype = wintypes.HWND
 user32.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND, ctypes.c_int, ctypes.c_int, ctypes.c_int, ctypes.c_int, wintypes.UINT]
 user32.SetWindowPos.restype = wintypes.BOOL
 
@@ -39,6 +44,7 @@ WS_EX_NOACTIVATE = 0x08000000
 SWP_NOACTIVATE = 0x10
 SWP_SHOWWINDOW = 0x40
 HWND_TOPMOST = wintypes.HWND(-1)
+GA_ROOT = 2
 
 ASSET_DIR = Path(__file__).parent / "assets"
 TRAIN_FILES = [
@@ -68,13 +74,15 @@ def get_taskbar():
         scale = user32.GetDpiForWindow(hwnd) / 96.0
     except Exception:
         scale = 1.0
-    return rect, scale
+    return hwnd, rect, scale
 
 
 class WinterExpress(QWidget):
-    def __init__(self, rect, scale):
+    def __init__(self, taskbar_hwnd, rect, scale):
         super().__init__()
         self.scale = scale
+        self.taskbar_hwnd = taskbar_hwnd
+        self.overlay_visible = True
         self.screen_width_px = rect.right - rect.left
         self.logical_width = max(1, round(self.screen_width_px / scale))
         self.overlay_height = OVERLAY_HEIGHT
@@ -118,7 +126,7 @@ class WinterExpress(QWidget):
         native = wintypes.HWND(int(self.winId()))
         style = GetWindowLongPtr(native, GWL_EXSTYLE)
         SetWindowLongPtr(native, GWL_EXSTYLE, style | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)
-        top = rect.top - round(self.overlay_height * scale)
+        top = rect.top - round((self.overlay_height - 1) * scale)
         if not user32.SetWindowPos(native, HWND_TOPMOST, rect.left, top, self.screen_width_px, round(self.overlay_height * scale), SWP_NOACTIVATE | SWP_SHOWWINDOW):
             raise ctypes.WinError(ctypes.get_last_error())
 
@@ -189,7 +197,25 @@ class WinterExpress(QWidget):
             if flake["y"] >= self.snow_base_y - 1:
                 flake.update(self.new_flake(random.uniform(0, self.logical_width), -random.uniform(2, 18)))
 
+    def desktop_is_active(self):
+        foreground = user32.GetForegroundWindow()
+        if not foreground:
+            return True
+        root = user32.GetAncestor(foreground, GA_ROOT)
+        if not root or root == user32.FindWindowW("Progman", None) or root == user32.FindWindowW("WorkerW", None):
+            return True
+        return not user32.IsWindowVisible(root)
+
     def update_scene(self):
+        show = self.desktop_is_active()
+        if show != self.overlay_visible:
+            self.overlay_visible = show
+            if show:
+                self.show()
+                native = wintypes.HWND(int(self.winId()))
+                user32.SetWindowPos(native, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOACTIVATE | 0x0001 | 0x0002 | SWP_SHOWWINDOW)
+            else:
+                self.hide()
         self.animate_snow()
         if not self.paused:
             if self.wait_frames > 0:
@@ -219,14 +245,14 @@ class WinterExpress(QWidget):
         if not self.ridge:
             return
         snow = QPainterPath()
-        snow.moveTo(0, self.snow_base_y + 3)
+        snow.moveTo(0, self.overlay_height - self.snow_offset)
         snow.lineTo(self.ridge[0])
         for index in range(1, len(self.ridge)):
             previous = self.ridge[index - 1]
             current = self.ridge[index]
             middle = QPointF((previous.x() + current.x()) / 2, (previous.y() + current.y()) / 2)
             snow.quadTo(previous, middle)
-        snow.lineTo(self.logical_width, self.snow_base_y + 3)
+        snow.lineTo(self.logical_width, self.overlay_height - self.snow_offset)
         snow.closeSubpath()
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(239, 247, 255, 245))
@@ -286,8 +312,8 @@ def main():
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
     try:
-        rect, scale = get_taskbar()
-        overlay = WinterExpress(rect, scale)
+        taskbar_hwnd, rect, scale = get_taskbar()
+        overlay = WinterExpress(taskbar_hwnd, rect, scale)
     except Exception as error:
         QMessageBox.critical(None, "Diesel Winter Express", str(error))
         return 1
