@@ -147,6 +147,47 @@ class WinterExpress(QWidget):
             if not image.isNull():
                 scaled = image.scaledToHeight(self.train_height, Qt.TransformationMode.SmoothTransformation)
                 available.append((filename, [scaled]))
+
+        amtrak_formations = [
+            (
+                "amtrak_162_complete_consist",
+                ASSET_DIR / "amtrak_146_831_consist",
+                [
+                    "05_locomotive_162_side_a.png",
+                    "01_coach_21725.png",
+                    "02_amcoach_21020.png",
+                    "03_amcoach_21020_variant.png",
+                    "04_amcoach_21134.png",
+                ],
+            ),
+            (
+                "amtrak_phase_v_24_complete_consist",
+                ASSET_DIR / "amtrak_phase_v_consist",
+                [
+                    "05_amtrak_p42dc_24_side_a.png",
+                    "01_amfleet_coach_82766.png",
+                    "02_amfleet_coach_82707.png",
+                    "03_amfleet_coach_82707_variant.png",
+                    "04_amfleet_coach_21254.png",
+                ],
+            ),
+        ]
+
+        for name, directory, filenames in amtrak_formations:
+            parts = []
+            for filename in filenames:
+                path = directory / filename
+                if not path.exists():
+                    parts = []
+                    break
+                image = QPixmap(str(path))
+                if image.isNull():
+                    parts = []
+                    break
+                parts.append(image.scaledToHeight(self.train_height, Qt.TransformationMode.SmoothTransformation))
+            if parts:
+                available.append((name, parts))
+
         if not available:
             raise RuntimeError("No locomotive PNGs found in the assets folder.")
         return available
@@ -170,7 +211,7 @@ class WinterExpress(QWidget):
             self.train_parts = self.special_train_parts
         else:
             choices = self.available_trains
-            if len(choices) > 1 and self.train_name and self.train_name != "up_988_complete_consist":
+            if len(choices) > 1 and self.train_name:
                 choices = [item for item in choices if item[0] != self.train_name] or choices
             self.train_name, self.train_parts = random.choice(choices)
         self.train_width = sum(part.width() for part in self.train_parts)
