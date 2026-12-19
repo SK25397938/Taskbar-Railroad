@@ -305,7 +305,7 @@ class WinterExpress(QWidget):
             part_x = self.x
             for part in self.train_parts:
                 painter.drawPixmap(int(part_x), self.train_y, part)
-                part_x += part.width()
+                part_x += part.width() - (8 if self.train_name == "up_988_complete_consist" else 0)
 
         painter.setPen(Qt.PenStyle.NoPen)
         for flake in self.flakes:
