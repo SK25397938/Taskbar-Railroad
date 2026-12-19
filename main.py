@@ -54,6 +54,9 @@ TRAIN_FILES = [
     "up_es44ac_2679.png",
     "up_dda40x_6936.png",
 ]
+SPECIAL_TRAIN_DIR = ASSET_DIR / "up_988_consist"
+SPECIAL_TRAIN_FILES = ["1.png", "2.png", "3.png", "4.png", "5.png", "6.png"]
+SPECIAL_TRAIN_CHANCE = 0.035
 TRAIN_HEIGHT = 48
 TRAIN_SPEED = 1.8
 MIN_GAP_SECONDS = 2.5
@@ -91,11 +94,13 @@ class WinterExpress(QWidget):
         self.train_y = self.overlay_height - self.train_height - 2
         self.speed = TRAIN_SPEED
         self.x = self.logical_width + 700.0
-        self.train = None
+        self.train_parts = []
         self.train_name = ""
         self.train_width = 0
+        self.locomotive_width = 0
         self.smoke = []
         self.available_trains = self.load_available_trains()
+        self.special_train_parts = self.load_special_train()
         self.wait_frames = 0
         self.paused = False
         self.snow_base_y = SNOW_HEIGHT - 7
@@ -142,17 +147,36 @@ class WinterExpress(QWidget):
                 continue
             image = QPixmap(str(path))
             if not image.isNull():
-                available.append((filename, image.scaledToHeight(self.train_height, Qt.TransformationMode.SmoothTransformation)))
+                scaled = image.scaledToHeight(self.train_height, Qt.TransformationMode.SmoothTransformation)
+                available.append((filename, [scaled]))
         if not available:
             raise RuntimeError("No locomotive PNGs found in the assets folder.")
         return available
 
+    def load_special_train(self):
+        parts = []
+        for filename in SPECIAL_TRAIN_FILES:
+            path = SPECIAL_TRAIN_DIR / filename
+            if not path.exists():
+                return []
+            image = QPixmap(str(path))
+            if image.isNull():
+                return []
+            parts.append(image.scaledToHeight(self.train_height, Qt.TransformationMode.SmoothTransformation))
+        return parts
+
     def load_random_train(self):
-        choices = self.available_trains
-        if len(choices) > 1 and self.train_name:
-            choices = [item for item in choices if item[0] != self.train_name] or choices
-        self.train_name, self.train = random.choice(choices)
-        self.train_width = self.train.width()
+        use_special = bool(self.special_train_parts) and random.random() < SPECIAL_TRAIN_CHANCE
+        if use_special:
+            self.train_name = "up_988_complete_consist"
+            self.train_parts = self.special_train_parts
+        else:
+            choices = self.available_trains
+            if len(choices) > 1 and self.train_name and self.train_name != "up_988_complete_consist":
+                choices = [item for item in choices if item[0] != self.train_name] or choices
+            self.train_name, self.train_parts = random.choice(choices)
+        self.train_width = sum(part.width() for part in self.train_parts)
+        self.locomotive_width = self.train_parts[0].width()
         self.x = self.logical_width + 20
         self.smoke = []
 
@@ -170,7 +194,7 @@ class WinterExpress(QWidget):
     def emit_smoke(self):
         if random.random() > 0.42:
             return
-        exhaust_x = self.x + self.train_width * 0.68
+        exhaust_x = self.x + self.locomotive_width * 0.68
         exhaust_y = self.train_y + 2
         self.smoke.append({
             "x": exhaust_x + random.uniform(-2, 2),
@@ -278,7 +302,10 @@ class WinterExpress(QWidget):
             painter.setBrush(QColor(105, 110, 116, int(65 * fade)))
             painter.drawEllipse(QPointF(puff["x"], puff["y"]), puff["r"] * 1.25, puff["r"])
         if self.wait_frames == 0:
-            painter.drawPixmap(int(self.x), self.train_y, self.train)
+            part_x = self.x
+            for part in self.train_parts:
+                painter.drawPixmap(int(part_x), self.train_y, part)
+                part_x += part.width()
 
         painter.setPen(Qt.PenStyle.NoPen)
         for flake in self.flakes:

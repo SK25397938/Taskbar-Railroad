@@ -1,4 +1,4 @@
-<div align="center">
+ <div align="center">
 
 # 🚂 Taskbar Railroad
 
@@ -10,9 +10,6 @@ Locomotives roll across the bottom of your screen while snow falls and smoke tra
 ![Python](https://img.shields.io/badge/python-3.10%2B-yellow)
 ![Status](https://img.shields.io/badge/status-active-brightgreen)
 
-<!-- Replace with a real screen capture: assets/demo.gif -->
-![Taskbar Railroad demo](assets/demo.gif)
-
 </div>
 
 ---
@@ -21,6 +18,7 @@ Locomotives roll across the bottom of your screen while snow falls and smoke tra
 
 - [Features](#features)
 - [The Locomotives](#the-locomotives)
+- [Special Train Appearance](#special-train-appearance)
 - [Getting Started](#getting-started)
 - [Controls](#controls)
 - [How It Works](#how-it-works)
@@ -33,67 +31,109 @@ Locomotives roll across the bottom of your screen while snow falls and smoke tra
 
 ## Features
 
-- **Transparent overlay**: always-on-top, click-through window positioned just above the taskbar.
-- **Animated trains**: locomotives travel across the screen at a steady pace.
-- **Winter atmosphere**: falling snow, plus a foreground snowbank that sits in front of the train.
-- **Smoke particles**: trails drift behind each locomotive.
-- **Smart rotation**: a random locomotive is picked each pass, never the same one twice in a row.
-- **System-tray controls**: pause, resume or exit without hunting for a window.
-- **Single combined overlay**: train and snowfall share one window, keeping resource use low.
+- **Transparent overlay:** Always-on-top, click-through window positioned just above the taskbar.
+- **Animated trains:** Locomotives travel across the screen at a steady pace.
+- **Winter atmosphere:** Falling snow and a foreground snowbank.
+- **Smoke particles:** Trails drift behind each locomotive.
+- **Smart rotation:** Random locomotive selection without immediate repetition.
+- **Rare special appearance:** Complete Union Pacific No. 988 passenger consist.
+- **System-tray controls:** Pause, resume or exit.
+- **Single combined overlay:** Train and snowfall share one window and timer.
 
 ## The Locomotives
 
-| | Locomotive | Asset |
-|---|---|---|
-| <img src="assets/csx_7317.png" width="220" alt="CSX 7317"> | **CSX 7317** | `csx_7317.png` |
-| <img src="assets/southern_pacific_8489.png" width="220" alt="Southern Pacific 8489"> | **Southern Pacific 8489** | `southern_pacific_8489.png` |
-| <img src="assets/orange_3389.png" width="220" alt="Orange 3389"> | **Orange 3389** | `orange_3389.png` |
-| <img src="assets/up_es44ac_2679.png" width="220" alt="Union Pacific ES44AC 2679"> | **Union Pacific ES44AC 2679** | `up_es44ac_2679.png` |
-| <img src="assets/up_dda40x_6936.png" width="220" alt="Union Pacific DDA40X 6936"> | **Union Pacific DDA40X 6936** | `up_dda40x_6936.png` |
+| Locomotive | Asset |
+|---|---|
+| **CSX 7317** | `csx_7317.png` |
+| **Southern Pacific 8489** | `southern_pacific_8489.png` |
+| **Orange 3389** | `orange_3389.png` |
+| **Union Pacific ES44AC 2679** | `up_es44ac_2679.png` |
+| **Union Pacific DDA40X 6936** | `up_dda40x_6936.png` |
 
-All images are loaded from the repository's `assets/` directory.
+All locomotive images are loaded from the repository's `assets/` directory.
+
+## Special Train Appearance
+
+### 🚂 Union Pacific No. 988 — Complete Passenger Consist
+
+A rare appearance featuring the complete Union Pacific No. 988 passenger train formation.
+
+The entire formation appears together as one continuous train, rather than spawning individual coaches.
+
+**Consist sequence:**
+
+| Order | Asset |
+|---|---|
+| 1 | `1.png` |
+| 2 | `2.png` |
+| 3 | `3.png` |
+| 4 | `4.png` |
+| 5 | `5.png` |
+| 6 | `6.png` |
+
+All six components are stored in `assets/up_988_consist/`.
+
+**Appearance rules:**
+- Approximately 3.5% chance whenever a new train is selected.
+- All six components always appear together.
+- The original sequence is preserved.
+- Individual coaches never spawn separately.
+- The complete formation moves as one train.
 
 ## Getting Started
 
 ### Requirements
 
-- Windows 10 or Windows 11
-- Python 3.10 or newer (when running from source)
-- Dependencies listed in `requirements.txt`
+- Windows 10 or Windows 11.
+- Python 3.10 or newer when running from source.
+- Dependencies listed in `requirements.txt`.
 
 ### Run from source
 
-```powershell
-# 1. Clone the repository
-git clone https://github.com/SK25397938/Taskbar-Railroad.git
-cd Taskbar-Railroad
+1. Clone the repository:
 
-# 2. Create and activate a virtual environment
-py -m venv .venv
-.venv\Scripts\activate
+   ```powershell
+   git clone https://github.com/SK25397938/Taskbar-Railroad.git
+   cd Taskbar-Railroad
+   ```
 
-# 3. Install dependencies
-python -m pip install -r requirements.txt
+2. Create and activate a virtual environment:
 
-# 4. Start the application
-python main.py
-```
+   ```powershell
+   py -m venv .venv
+   .venv\Scripts\activate
+   ```
 
-> **Tip:** If PowerShell blocks activation, run
-> `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once and try again.
+3. Install dependencies:
+
+   ```powershell
+   python -m pip install -r requirements.txt
+   ```
+
+4. Start the application:
+
+   ```powershell
+   python main.py
+   ```
 
 ## Controls
 
-Everything is handled from the **system-tray icon**:
+Everything is handled from the system-tray icon.
 
 | Action | How |
 |---|---|
-| Pause / Resume | Right-click the tray icon and choose **Pause** or **Resume** |
-| Exit | Right-click the tray icon and choose **Exit** |
+| Pause / Resume | Right-click the tray icon and choose Pause or Resume |
+| Exit | Right-click the tray icon and choose Exit |
 
 ## How It Works
 
-`main.py` creates a single transparent, borderless, always-on-top window sized to sit above the taskbar. Each frame it draws the snow layer, the locomotive sprite, smoke particles and the foreground snowbank in order, so the train appears to move *behind* the snow. When a locomotive leaves the screen, the next one is chosen at random from the assets, excluding the one that just ran.
+`main.py` creates a single transparent, borderless Windows overlay positioned above the taskbar.
+
+The animation combines locomotive movement, smoke particles, falling snow and a foreground snowbank. The train appears behind the snowbank while snowflakes can overlap the locomotive.
+
+When a locomotive leaves the screen, another is selected randomly, avoiding immediate repetition.
+
+The Union Pacific No. 988 special consist is handled as a single six-part formation with a lower appearance probability.
 
 ## Project Structure
 
@@ -104,34 +144,42 @@ Taskbar-Railroad/
 │   ├── southern_pacific_8489.png
 │   ├── orange_3389.png
 │   ├── up_es44ac_2679.png
-│   └── up_dda40x_6936.png
-├── main.py            # Combined application entry point
-├── snow.py            # Standalone snowfall backup
-├── build_assets.py    # Asset preparation script
-├── ASSETS.txt         # Asset notes and credits
+│   ├── up_dda40x_6936.png
+│   └── up_988_consist/
+│       ├── 1.png
+│       ├── 2.png
+│       ├── 3.png
+│       ├── 4.png
+│       ├── 5.png
+│       └── 6.png
+├── main.py
+├── snow.py
+├── build_assets.py
+├── ASSETS.txt
 ├── requirements.txt
 └── README.md
 ```
 
-> **Important:** `snow.py` is kept as a standalone snowfall backup. Do not run it alongside `main.py`, or you will get duplicate snowfall overlays.
+**Important:** `snow.py` is retained as a standalone snowfall backup. Do not run it alongside `main.py`, or duplicate snowfall overlays may appear.
 
 ## Troubleshooting
 
 | Problem | Fix |
 |---|---|
-| Overlay doesn't appear | Confirm the virtual environment is active and dependencies are installed |
-| Double snowfall | Make sure `snow.py` isn't running in another process |
-| Train sits at the wrong height | Check your display scaling and taskbar position (bottom taskbar expected) |
-| `python` not found | Use `py main.py`, or point your launcher at your Python installation |
+| Overlay doesn't appear | Confirm dependencies are installed |
+| Double snowfall | Make sure `snow.py` isn't running separately |
+| Train sits at the wrong height | Check display scaling and taskbar position |
+| `python` not found | Try `py main.py` |
+| Special train doesn't appear | Check that all six PNG assets exist in `assets/up_988_consist/` |
 
 ## Roadmap
 
-- [ ] Packaged Windows `.exe` build for users without Python
-- [ ] Configurable speed, snow density and train frequency
-- [ ] Multi-monitor support
-- [ ] Optional start-with-Windows toggle
-- [ ] Additional locomotives and seasonal themes
+- [ ] Packaged Windows `.exe` build for users without Python.
+- [ ] Configurable speed, snow density and train frequency.
+- [ ] Multi-monitor support.
+- [ ] Optional start-with-Windows toggle.
+- [ ] Additional locomotives and seasonal themes.
 
 ## License
 
-No license has been added yet. Add a `LICENSE` file before redistributing this project, and confirm you have permission to redistribute every locomotive image and third-party asset in the repository. See `ASSETS.txt` for asset details.
+No license has been added yet. Add a `LICENSE` file before redistributing this project, and confirm you have permission to redistribute every locomotive image and third-party asset. See `ASSETS.txt` for asset details.
