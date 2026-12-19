@@ -42,13 +42,13 @@ Locomotives roll across the bottom of your screen while snow falls and smoke tra
 
 ## The Locomotives
 
-| Locomotive | Asset |
-|---|---|
-| **CSX 7317** | `csx_7317.png` |
-| **Southern Pacific 8489** | `southern_pacific_8489.png` |
-| **Orange 3389** | `orange_3389.png` |
-| **Union Pacific ES44AC 2679** | `up_es44ac_2679.png` |
-| **Union Pacific DDA40X 6936** | `up_dda40x_6936.png` |
+| Locomotive | Preview | Asset |
+|---|---|---|
+| **CSX 7317** | ![CSX 7317](assets/csx_7317.png) | `csx_7317.png` |
+| **Southern Pacific 8489** | ![Southern Pacific 8489](assets/southern_pacific_8489.png) | `southern_pacific_8489.png` |
+| **Orange 3389** | ![Orange 3389](assets/orange_3389.png) | `orange_3389.png` |
+| **Union Pacific ES44AC 2679** | ![UP ES44AC 2679](assets/up_es44ac_2679.png) | `up_es44ac_2679.png` |
+| **Union Pacific DDA40X 6936** | ![UP DDA40X 6936](assets/up_dda40x_6936.png) | `up_dda40x_6936.png` |
 
 All locomotive images are loaded from the repository's `assets/` directory.
 
@@ -60,20 +60,36 @@ A rare appearance featuring the complete Union Pacific No. 988 passenger train f
 
 The entire formation appears together as one continuous train, rather than spawning individual coaches.
 
-**Consist sequence:**
+**Complete six-part formation:**
 
-| Order | Asset |
-|---|---|
-| 1 | `1.png` |
-| 2 | `2.png` |
-| 3 | `3.png` |
-| 4 | `4.png` |
-| 5 | `5.png` |
-| 6 | `6.png` |
+**1 — First component**
+
+![UP 988 Part 1](assets/up_988_consist/1.png)
+
+**2 — Second component**
+
+![UP 988 Part 2](assets/up_988_consist/2.png)
+
+**3 — Third component**
+
+![UP 988 Part 3](assets/up_988_consist/3.png)
+
+**4 — Fourth component**
+
+![UP 988 Part 4](assets/up_988_consist/4.png)
+
+**5 — Fifth component**
+
+![UP 988 Part 5](assets/up_988_consist/5.png)
+
+**6 — Sixth component**
+
+![UP 988 Part 6](assets/up_988_consist/6.png)
 
 All six components are stored in `assets/up_988_consist/`.
 
 **Appearance rules:**
+
 - Approximately 3.5% chance whenever a new train is selected.
 - All six components always appear together.
 - The original sequence is preserved.
