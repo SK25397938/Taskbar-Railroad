@@ -53,8 +53,8 @@ TRAIN_FILES = [
     "up_dda40x_6936.png",
 ]
 SPECIAL_TRAIN_DIR = ASSET_DIR / "up_988_consist"
-SPECIAL_TRAIN_FILES = ["1.png", "2.png", "3.png", "4.png", "5.png", "6.png"]
-SPECIAL_TRAIN_CHANCE = 0.035
+SPECIAL_TRAIN_FILES = ["1.png", "2.png", "3.png", "4.png", "5.png", "6.png", "7.png"]
+SPECIAL_TRAIN_CHANCE = 0.080
 AUTORACK_TRAIN_CHANCE = 0.035
 FREIGHT_FORMATIONS = (
     ("coal_hopper_consist", "Coal Hopper", 22, (1, 2)),
