@@ -68,6 +68,7 @@ The entire formation appears together as one continuous train rather than spawni
 | 6 | ![UP 988 Part 6](assets/up_988_consist/6.png) | `6.png` |
 
 **Appearance rules:**
+
 - Approximately 3.5% chance whenever a new train is selected.
 - All six components appear together.
 - Original sequence is preserved.
@@ -76,23 +77,18 @@ The entire formation appears together as one continuous train rather than spawni
 
 ### 🚆 Amtrak — Locomotive 162 Passenger Consist
 
-An Amtrak passenger formation featuring locomotive 162 and its associated passenger cars.
+An Amtrak passenger formation featuring locomotive 162 and its associated passenger coaches.
 
-**Locomotive units:**
-
-| Order | Preview | Asset |
-|---|---|---|
-| 1 | ![Amtrak locomotive unit 21725](assets/amtrak_146_831_consist/01_coach_21725.png) | `01_coach_21725.png` |
-| 2 | ![Amtrak locomotive unit 21020](assets/amtrak_146_831_consist/02_amcoach_21020.png) | `02_amcoach_21020.png` |
-
-**Passenger cars:**
+**Passenger coaches:**
 
 | Order | Preview | Asset |
 |---|---|---|
-| 1 | ![Amtrak passenger car 21020](assets/amtrak_146_831_consist/03_amcoach_21020_variant.png) | `03_amcoach_21020_variant.png` |
-| 2 | ![Amtrak passenger car 21134](assets/amtrak_146_831_consist/04_amcoach_21134.png) | `04_amcoach_21134.png` |
+| 1 | ![Amtrak passenger coach 21725](assets/amtrak_146_831_consist/01_coach_21725.png) | `01_coach_21725.png` |
+| 2 | ![Amtrak passenger coach 21020](assets/amtrak_146_831_consist/02_amcoach_21020.png) | `02_amcoach_21020.png` |
+| 3 | ![Amtrak passenger coach 21020 variant](assets/amtrak_146_831_consist/03_amcoach_21020_variant.png) | `03_amcoach_21020_variant.png` |
+| 4 | ![Amtrak passenger coach 21134](assets/amtrak_146_831_consist/04_amcoach_21134.png) | `04_amcoach_21134.png` |
 
-**Additional locomotive views:**
+**Locomotive 162 — Additional views:**
 
 <img src="assets/amtrak_146_831_consist/05_locomotive_162_side_a.png" width="700">
 
@@ -102,21 +98,16 @@ An Amtrak passenger formation featuring locomotive 162 and its associated passen
 
 A second Amtrak formation featuring the P42DC No. 24 in Phase V livery.
 
-**Locomotive units:**
+**Passenger coaches:**
 
 | Order | Preview | Asset |
 |---|---|---|
-| 1 | ![Amtrak locomotive unit 82766](assets/amtrak_phase_v_consist/01_amfleet_coach_82766.png) | `01_amfleet_coach_82766.png` |
-| 2 | ![Amtrak locomotive unit 82707](assets/amtrak_phase_v_consist/02_amfleet_coach_82707.png) | `02_amfleet_coach_82707.png` |
+| 1 | ![Amfleet passenger coach 82766](assets/amtrak_phase_v_consist/01_amfleet_coach_82766.png) | `01_amfleet_coach_82766.png` |
+| 2 | ![Amfleet passenger coach 82707](assets/amtrak_phase_v_consist/02_amfleet_coach_82707.png) | `02_amfleet_coach_82707.png` |
+| 3 | ![Amfleet passenger coach 82707 variant](assets/amtrak_phase_v_consist/03_amfleet_coach_82707_variant.png) | `03_amfleet_coach_82707_variant.png` |
+| 4 | ![Amfleet passenger coach 21254](assets/amtrak_phase_v_consist/04_amfleet_coach_21254.png) | `04_amfleet_coach_21254.png` |
 
-**Passenger cars:**
-
-| Order | Preview | Asset |
-|---|---|---|
-| 1 | ![Amfleet passenger car 82707](assets/amtrak_phase_v_consist/03_amfleet_coach_82707_variant.png) | `03_amfleet_coach_82707_variant.png` |
-| 2 | ![Amfleet passenger car 21254](assets/amtrak_phase_v_consist/04_amfleet_coach_21254.png) | `04_amfleet_coach_21254.png` |
-
-**Additional locomotive views:**
+**P42DC No. 24 — Additional locomotive views:**
 
 <img src="assets/amtrak_phase_v_consist/05_amtrak_p42dc_24_side_a.png" width="700">
 
