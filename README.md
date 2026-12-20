@@ -58,6 +58,8 @@ Locomotives and complete passenger and freight trains roll across the bottom of 
 | **GE ET44AH** | ![GE ET44AH](assets/Union%20Pacific%20Boxcar/2.png) | `Union Pacific Boxcar/2.png` |
 | **EMD SD70ACe** | ![SD70ACe](assets/Double-stack%20Well%20Car/1.png) | `Double-stack Well Car/1.png` |
 | **GE C44ACCTE** | ![C44ACCTE](assets/Double-stack%20Well%20Car/3.png) | `Double-stack Well Car/3.png` |
+| **GE ES44AC(USA)** | ![ES44AC](assets/Mix/1.png) | `Mix/1.png` 
+| **GE C44-9W (Dash 9)** | ![C44-9W (Dash 9)](assets/Hopper/1.png) | `Hopper/1.png` 
 
 The locomotive assets are also used as components of their respective complete freight formations.
 

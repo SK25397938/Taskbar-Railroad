@@ -63,7 +63,8 @@ SPECIAL_TRAIN_FILES = ["1.png", "2.png", "3.png", "4.png", "5.png", "6.png", "7.
 SPECIAL_TRAIN_CHANCE = 0.080
 AUTORACK_TRAIN_CHANCE = 0.035
 FREIGHT_FORMATIONS = (
-    ("coal_hopper_consist", "Coal Hopper", 22, (1, 2)),
+    ("mix_consist", "Mix", 32, (1, 2)),
+    ("hopper_consist", "Hopper", 21, (1, 2)),
     ("centerbeam_csx_consist", "Centerbeam Flatcar and CSX Boxcar", 33, (1, 2, 3)),
     ("autorack_consist", "Autorack", 47, (1, 2, 3, 4, 25, 26)),
 )
@@ -76,7 +77,8 @@ TRAIN_COUPLING_GAPS = {
     "up_988_complete_consist": 0,
     "amtrak_162_complete_consist": 0,
     "amtrak_phase_v_24_complete_consist": 0,
-    "coal_hopper_consist": 0,
+    "mix_consist": 0,
+    "hopper_consist": 0,
     "centerbeam_csx_consist": 0,
     "autorack_consist": 0,
     "up_autorack_consist": 0,
@@ -91,7 +93,8 @@ TRAIN_EXHAUST_POINTS = {
     "up_988_complete_consist": ((0, 0.68),),
     "amtrak_162_complete_consist": ((0, 0.68), (1, 0.32)),
     "amtrak_phase_v_24_complete_consist": ((0, 0.68), (1, 0.32)),
-    "coal_hopper_consist": ((0, 0.68), (1, 0.68)),
+    "mix_consist": ((0, 0.68), (1, 0.68)),
+    "hopper_consist": ((0, 0.68), (1, 0.68)),
     "centerbeam_csx_consist": ((0, 0.68), (1, 0.68), (2, 0.68)),
     "autorack_consist": ((0, 0.68), (1, 0.68), (2, 0.68), (3, 0.68), (4, 0.68), (5, 0.68)),
     "up_autorack_consist": ((0, 0.68),),
@@ -100,9 +103,9 @@ TRAIN_EXHAUST_POINTS = {
 }
 TRAIN_HEIGHT = 48
 BIG_BOY_HEIGHT = 96
-TRAIN_SPEED = 2.5
-MIN_GAP_SECONDS = 2.5
-MAX_GAP_SECONDS = 4.5
+TRAIN_SPEED = 3
+MIN_GAP_SECONDS = 20
+MAX_GAP_SECONDS = 30
 SNOW_HEIGHT = 48
 OVERLAY_HEIGHT = 82
 TIMER_INTERVAL = 16
@@ -276,7 +279,7 @@ class WinterExpress(QWidget):
                 parts.append(image.scaledToHeight(self.train_height, Qt.TransformationMode.SmoothTransformation))
             if parts:
                 available.append((name, parts))
-        for formation in FREIGHT_FORMATIONS[:2] + UP_FREIGHT_FORMATIONS:
+        for formation in FREIGHT_FORMATIONS + UP_FREIGHT_FORMATIONS:
             available.append((formation[0], self.load_freight_formation(formation)))
         if not available:
             raise RuntimeError("No locomotive PNGs found in the assets folder.")
