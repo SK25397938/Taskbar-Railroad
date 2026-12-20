@@ -36,6 +36,8 @@ Locomotives and complete passenger and freight trains roll across the bottom of 
 - **Transparent overlay:** Always-on-top, click-through window positioned just above the taskbar.
 - **Animated trains:** Locomotives and complete train formations travel across the screen.
 - **Winter atmosphere:** Falling snow and a foreground snowbank.
+- **Railway lamp:** A small warm-yellow lamp with a soft bulb glow stands beside the track.
+- **Night birds:** White flocks of 2–5 animated birds cross the upper screen, with a 40–50 second pause between flocks.
 - **Smoke particles:** Independent smoke emitters for locomotive sections.
 - **Smart rotation:** Random train selection without immediately repeating the previous formation.
 - **Complete formations:** Passenger and freight cars travel together in their original sequence.

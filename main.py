@@ -15,7 +15,8 @@ except Exception:
     pass
 
 from PySide6.QtCore import Qt, QTimer, QPointF
-from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QAction, QIcon, QPixmap, QImage
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QAction, QIcon, QPixmap, QImage, QRadialGradient
+from PySide6.QtGui import QPolygonF
 from PySide6.QtWidgets import QApplication, QWidget, QSystemTrayIcon, QMenu, QMessageBox
 from PIL import Image, ImageDraw
 
@@ -535,10 +536,116 @@ class WinterExpress(QWidget):
         painter.setPen(QPen(QColor(255, 255, 255, 245), 1.2))
         painter.drawPath(edge)
 
+    def paint_lamp(self, painter: QPainter):
+        """Draw the glowing railway lamp post on the snowbank."""
+        base_y = self.taskbar_top - 6
+        lamp_x = self.logical_width * 0.09
+        lamp_height = 42
+        lamp_top = base_y - lamp_height
+
+        post_pen = QPen(QColor(42, 45, 48, 255), 2.5)
+        post_pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        painter.setPen(post_pen)
+        painter.drawLine(QPointF(lamp_x, lamp_top + 10), QPointF(lamp_x, base_y))
+
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(35, 38, 40, 255))
+        painter.drawRoundedRect(lamp_x - 2.5, base_y - 4, 5, 5, 1, 1)
+        painter.setPen(QPen(QColor(42, 45, 48, 255), 1.5))
+        painter.drawLine(QPointF(lamp_x - 4, lamp_top + 10), QPointF(lamp_x + 4, lamp_top + 10))
+
+        soft_glow = QRadialGradient(QPointF(lamp_x, lamp_top + 7), 13)
+        soft_glow.setColorAt(0.0, QColor(255, 226, 120, 105))
+        soft_glow.setColorAt(0.45, QColor(255, 195, 70, 35))
+        soft_glow.setColorAt(1.0, QColor(255, 175, 40, 0))
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(soft_glow)
+        painter.drawEllipse(QPointF(lamp_x, lamp_top + 7), 13, 13)
+
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(48, 52, 55, 255))
+        cap = QPolygonF([QPointF(lamp_x, lamp_top), QPointF(lamp_x - 5, lamp_top + 4), QPointF(lamp_x + 5, lamp_top + 4)])
+        painter.drawPolygon(cap)
+        painter.drawRect(lamp_x - 4, lamp_top + 4, 8, 7)
+
+        bulb_glow = QRadialGradient(QPointF(lamp_x, lamp_top + 7), 5)
+        bulb_glow.setColorAt(0.0, QColor(255, 255, 230, 255))
+        bulb_glow.setColorAt(0.6, QColor(255, 230, 130, 240))
+        bulb_glow.setColorAt(1.0, QColor(255, 190, 60, 100))
+        painter.setBrush(bulb_glow)
+        painter.drawEllipse(QPointF(lamp_x, lamp_top + 7), 3.0, 3.5)
+
+    def spawn_birds(self):
+        """Initialise a small flock of 2–5 birds flying across the upper sky."""
+        count = random.randint(2, 5)
+        self.bird_dir = random.choice((1, -1))
+        base_speed = random.uniform(1.1, 1.8)
+        sky_bottom = max(80, self.taskbar_top - 120)
+        base_y = random.uniform(sky_bottom * 0.25, sky_bottom * 0.72)
+        start_x = -40 if self.bird_dir == 1 else self.logical_width + 40
+        self.birds = []
+        for i in range(count):
+            self.birds.append({
+                "x": start_x - i * random.uniform(16, 26) * self.bird_dir,
+                "y": base_y + (1 if i % 2 == 0 else -1) * (i * random.uniform(5, 9)),
+                "vx": base_speed * self.bird_dir * random.uniform(0.96, 1.04),
+                "size": random.uniform(4.5, 6.8),
+                "phase": random.uniform(0, math.tau),
+                "flap_speed": random.uniform(0.14, 0.20),
+                "bob_phase": random.uniform(0, math.tau),
+                "alpha": random.randint(155, 220),
+            })
+        self.bird_wait = 0
+
+    def paint_birds(self, painter: QPainter, step: float = 1.0):
+        """Update and draw the flock."""
+        if not hasattr(self, "birds"):
+            self.spawn_birds()
+        if self.bird_wait > 0:
+            if not self.paused:
+                self.bird_wait -= step
+                if self.bird_wait <= 0:
+                    self.spawn_birds()
+            return
+
+        painter.save()
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        visible = False
+        for bird in self.birds:
+            if not self.paused:
+                bird["phase"] += bird["flap_speed"] * step
+                bird["bob_phase"] += 0.04 * step
+                bird["x"] += bird["vx"] * step
+                bird["y"] += math.sin(bird["bob_phase"]) * 0.12 * step
+            if -80 <= bird["x"] <= self.logical_width + 80:
+                visible = True
+
+            size = bird["size"]
+            wing_y = math.sin(bird["phase"]) * (size * 0.75)
+            cx, cy = bird["x"], bird["y"]
+            path = QPainterPath()
+            path.moveTo(cx - size, cy - wing_y)
+            path.quadTo(cx - size * 0.45, cy - wing_y * 0.55 - 1.2, cx, cy)
+            path.quadTo(cx + size * 0.45, cy - wing_y * 0.55 - 1.2, cx + size, cy - wing_y)
+            pen = QPen(QColor(245, 249, 255, bird["alpha"]), 1.35)
+            pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+            pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
+            painter.setPen(pen)
+            painter.drawPath(path)
+        painter.restore()
+
+        if not visible and not self.paused:
+            self.bird_wait = random.randint(
+                round(40 * 1000 / TIMER_INTERVAL),
+                round(100 * 1000 / TIMER_INTERVAL),
+            )
+
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        self.paint_birds(painter)
+        self.paint_lamp(painter)
         for puff in self.smoke:
             fade = max(0.0, min(1.0, puff["life"] / puff["max_life"]))
             painter.setPen(Qt.PenStyle.NoPen)
