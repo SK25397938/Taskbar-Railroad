@@ -17,7 +17,7 @@ except Exception:
 from PySide6.QtCore import Qt, QTimer, QPointF
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QAction, QIcon, QPixmap, QImage
 from PySide6.QtWidgets import QApplication, QWidget, QSystemTrayIcon, QMenu, QMessageBox
-from PIL import Image
+from PIL import Image, ImageDraw
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 GetWindowLongPtr = getattr(user32, "GetWindowLongPtrW", user32.GetWindowLongW)
@@ -31,6 +31,8 @@ user32.FindWindowW.restype = wintypes.HWND
 user32.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
 user32.GetWindowRect.restype = wintypes.BOOL
 user32.GetForegroundWindow.restype = wintypes.HWND
+user32.GetSystemMetrics.argtypes = [ctypes.c_int]
+user32.GetSystemMetrics.restype = ctypes.c_int
 user32.IsWindowVisible.argtypes = [wintypes.HWND]
 user32.IsWindowVisible.restype = wintypes.BOOL
 user32.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]
@@ -82,6 +84,7 @@ TRAIN_COUPLING_GAPS = {
     "up_double_stack_consist": 0,
 }
 TRAIN_EXHAUST_POINTS = {
+    BIG_BOY_NAME: ((0, 0.15),),
     "csx_7317.png": ((0, 0.68),),
     "up_es44ac_2679.png": ((0, 0.68),),
     "up_dda40x_6936.png": ((0, 0.37), (0, 0.68)),
@@ -96,16 +99,18 @@ TRAIN_EXHAUST_POINTS = {
     "up_double_stack_consist": ((0, 0.68), (1, 0.68), (2, 0.68)),
 }
 TRAIN_HEIGHT = 48
-TRAIN_SPEED = 2
+BIG_BOY_HEIGHT = 96
+TRAIN_SPEED = 2.5
 MIN_GAP_SECONDS = 2.5
 MAX_GAP_SECONDS = 4.5
 SNOW_HEIGHT = 48
 OVERLAY_HEIGHT = 82
-TIMER_INTERVAL = 33
+TIMER_INTERVAL = 16
+SIMULATION_INTERVAL = 33
 RANDOM_STOP_CHANCE = 0.22
 RANDOM_STOP_MIN_SECONDS = 10
 RANDOM_STOP_MAX_SECONDS = 20
-STOP_ACCELERATION = 0.10
+STOP_ACCELERATION = 0.0050
 STOP_BRAKE_ACCELERATION = 0.10
 DEPARTURE_BURST_SECONDS = 2.5
 
@@ -140,10 +145,11 @@ class WinterExpress(QWidget):
         self.overlay_visible = True
         self.screen_width_px = rect.right - rect.left
         self.logical_width = max(1, round(self.screen_width_px / scale))
-        self.overlay_height = OVERLAY_HEIGHT
-        self.snow_offset = self.overlay_height - SNOW_HEIGHT
+        self.overlay_height = max(1, round(user32.GetSystemMetrics(1) / scale))
+        self.taskbar_top = round(rect.top / scale)
+        self.snow_offset = self.taskbar_top - SNOW_HEIGHT
         self.train_height = TRAIN_HEIGHT
-        self.train_y = self.overlay_height - self.train_height - 2
+        self.train_y = self.taskbar_top - self.train_height - 1
         self.speed = TRAIN_SPEED
         self.current_speed = float(TRAIN_SPEED)
         self.random_stop_x = None
@@ -157,6 +163,7 @@ class WinterExpress(QWidget):
         self.train_parts = []
         self.big_boy_module = load_big_boy_module()
         self.big_boy_frame = 0
+        self.big_boy_frame_elapsed = 0.0
         self.train_name = ""
         self.train_width = 0
         self.train_part_bounds = []
@@ -168,16 +175,20 @@ class WinterExpress(QWidget):
         self.autorack_train_parts = self.load_freight_formation(FREIGHT_FORMATIONS[2])
         self.wait_frames = 0
         self.paused = False
-        self.snow_base_y = SNOW_HEIGHT - 7
+        self.snow_base_y = self.taskbar_top - 7
+        self.snow_cycle = 0.0
+        self.snow_intensity = 0.45
+        self.snow_count_min = max(35, self.logical_width // 18)
+        self.snow_count_max = max(self.snow_count_min + 1, self.logical_width // 7)
         self.ridge = []
         x = 0.0
         while x <= self.logical_width + 12:
-            y = self.snow_base_y - random.uniform(1, 5)
+            y = SNOW_HEIGHT - 7 - random.uniform(1, 5)
             if random.random() < 0.17:
                 y -= random.uniform(2, 5)
             self.ridge.append(QPointF(x, y))
             x += random.uniform(7, 15)
-        count = max(35, self.logical_width // 18)
+        count = round(self.snow_count_min + (self.snow_count_max - self.snow_count_min) * self.snow_intensity)
         self.flakes = [
             self.new_flake(random.uniform(0, self.logical_width), random.uniform(-SNOW_HEIGHT, self.snow_base_y - 3))
             for _ in range(count)
@@ -194,7 +205,7 @@ class WinterExpress(QWidget):
         native = wintypes.HWND(int(self.winId()))
         style = GetWindowLongPtr(native, GWL_EXSTYLE)
         SetWindowLongPtr(native, GWL_EXSTYLE, style | WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE)
-        top = rect.top - round((self.overlay_height - 1) * scale)
+        top = 0
         if not user32.SetWindowPos(native, HWND_TOPMOST, rect.left, top, self.screen_width_px, round(self.overlay_height * scale), SWP_NOACTIVATE | SWP_SHOWWINDOW):
             raise ctypes.WinError(ctypes.get_last_error())
         self.timer = QTimer(self)
@@ -203,13 +214,39 @@ class WinterExpress(QWidget):
 
     def render_big_boy_frame(self):
         module = self.big_boy_module
-        frame = Image.new("RGBA", (module.CW, module.CH), (0, 0, 0, 0))
-        module.draw_loco(frame, self.big_boy_frame % module.N, fx=True)
-        frame = frame.resize((round(module.CWR / module.CHR * self.train_height), self.train_height), Image.Resampling.LANCZOS)
-        raw = frame.tobytes("raw", "RGBA")
-        image = QImage(raw, frame.width, frame.height, frame.width * 4, QImage.Format.Format_RGBA8888).copy()
-        pixmap = QPixmap.fromImage(image).scaledToHeight(self.train_height, Qt.TransformationMode.SmoothTransformation)
-        return pixmap
+        # Keep the detailed asset as the locomotive body and use only the
+        # renderer's moving wheels and connecting rods as a transparent overlay.
+        wheel_layer = Image.new("RGBA", (module.CW, module.CH), (0, 0, 0, 0))
+        wheel_draw = ImageDraw.Draw(wheel_layer)
+        frame_number = self.big_boy_frame % module.N
+        for x, radius in module.SMALL:
+            module.small_wheel_dyn(wheel_draw, x, module.YR - radius, radius,
+                                   module.small_ang(frame_number, radius))
+        wheel_layer.alpha_composite(module.TRUCKS)
+        module.bogie_dynamic(wheel_draw, frame_number)
+        distance = module.DIST_LOOP * frame_number / module.N
+        angle = 0.5 - distance / module.R
+        angles = (angle + module.ENG_F["phase"], angle + module.ENG_R["phase"])
+        for engine, wheel_angle in zip((module.ENG_F, module.ENG_R), angles):
+            for x in engine["axles"]:
+                module.wheel(wheel_draw, x, module.YC, module.R, wheel_angle)
+            module.engine(wheel_draw, engine, wheel_angle)
+
+        # Map the renderer's wheel coordinate area onto the supplied sprite.
+        # The asset is already the desired full-train silhouette and is scaled
+        # to the same 48 px height as the other locomotives.
+        source_x = round((20 - module.X0) * module.SC)
+        source_y = round((30 - module.Y0) * module.SC)
+        source_width = round(2540 * module.SC)
+        source_height = round(400 * module.SC)
+        box = (source_x, source_y, source_x + source_width, source_y + source_height)
+        body = Image.open(ASSET_DIR / "bigboy.png").convert("RGBA")
+        body = body.resize((round(body.width * self.train_height / body.height), self.train_height), Image.Resampling.LANCZOS)
+        wheels = wheel_layer.crop(box).resize(body.size, Image.Resampling.LANCZOS)
+        body.alpha_composite(wheels)
+        raw = body.tobytes("raw", "RGBA")
+        image = QImage(raw, body.width, body.height, body.width * 4, QImage.Format.Format_RGBA8888).copy()
+        return QPixmap.fromImage(image)
 
     def load_available_trains(self):
         available = []
@@ -274,17 +311,14 @@ class WinterExpress(QWidget):
 
     def load_random_train(self):
         rare_roll = random.random()
-        if self.train_name != BIG_BOY_NAME and rare_roll >= 0.96:
-            self.train_name = BIG_BOY_NAME
-            self.train_parts = [self.render_big_boy_frame()]
-        elif self.special_train_parts and self.train_name != "up_988_complete_consist" and rare_roll < SPECIAL_TRAIN_CHANCE:
+        if self.special_train_parts and self.train_name != "up_988_complete_consist" and rare_roll < SPECIAL_TRAIN_CHANCE:
             self.train_name = "up_988_complete_consist"
             self.train_parts = self.special_train_parts
         elif self.autorack_train_parts and self.train_name != "autorack_consist" and SPECIAL_TRAIN_CHANCE <= rare_roll < SPECIAL_TRAIN_CHANCE + AUTORACK_TRAIN_CHANCE:
             self.train_name = "autorack_consist"
             self.train_parts = self.autorack_train_parts
         else:
-            choices = self.available_trains
+            choices = self.available_trains + [(BIG_BOY_NAME, [self.render_big_boy_frame()])]
             if len(choices) > 1 and self.train_name:
                 choices = [item for item in choices if item[0] != self.train_name] or choices
             self.train_name, self.train_parts = random.choice(choices)
@@ -327,7 +361,7 @@ class WinterExpress(QWidget):
         return {
             "x": x,
             "y": y,
-            "speed": random.uniform(0.7, 1.8),
+            "speed": random.uniform(0.65, 1.0 + self.snow_intensity * 1.5),
             "drift": random.uniform(-0.35, 0.35),
             "radius": random.choice([0.65, 0.8, 1.0, 1.25, 1.5]),
             "alpha": random.randint(130, 240),
@@ -338,13 +372,16 @@ class WinterExpress(QWidget):
         points = TRAIN_EXHAUST_POINTS.get(self.train_name, ((0, 0.68),))
         burst = self.departure_burst > 0
         for part_index, position in points:
-            spawn_chance = 0.98 if burst else 0.42
+            is_big_boy = self.train_name == BIG_BOY_NAME
+            spawn_chance = 0.98 if burst else (0.92 if is_big_boy else 0.42)
             if random.random() > spawn_chance:
                 continue
             left, _, right, _ = self.train_part_bounds[part_index]
             exhaust_x = self.x + self.train_part_offsets[part_index] + (right - left) * position
             exhaust_y = self.train_y + 2
-            puff_count = random.randint(2, 4) if burst else 1
+            puff_count = random.randint(4, 6) if burst and is_big_boy else (
+                random.randint(2, 4) if burst else (random.randint(2, 3) if is_big_boy else 1)
+            )
             for _ in range(puff_count):
                 self.smoke.append({
                     "x": exhaust_x + random.uniform(-4, 4),
@@ -360,6 +397,16 @@ class WinterExpress(QWidget):
     def animate_snow(self):
         if self.paused:
             return
+        self.snow_cycle += TIMER_INTERVAL / 1000
+        self.snow_intensity = 0.5 + 0.5 * math.sin(self.snow_cycle * math.tau / 90)
+        target_count = round(
+            self.snow_count_min + (self.snow_count_max - self.snow_count_min) * self.snow_intensity
+        )
+        if len(self.flakes) < target_count:
+            for _ in range(min(2, target_count - len(self.flakes))):
+                self.flakes.append(self.new_flake(random.uniform(0, self.logical_width), -random.uniform(2, self.overlay_height)))
+        elif len(self.flakes) > target_count:
+            del self.flakes[target_count:]
         for flake in self.flakes:
             flake["phase"] += 0.05
             flake["x"] += flake["drift"] + math.sin(flake["phase"]) * 0.2
@@ -369,7 +416,7 @@ class WinterExpress(QWidget):
             elif flake["x"] > self.logical_width:
                 flake["x"] = 0
             if flake["y"] >= self.snow_base_y - 1:
-                flake.update(self.new_flake(random.uniform(0, self.logical_width), -random.uniform(2, 18)))
+                flake.update(self.new_flake(random.uniform(0, self.logical_width), -random.uniform(2, self.overlay_height)))
 
     def desktop_is_active(self):
         foreground = user32.GetForegroundWindow()
@@ -381,6 +428,7 @@ class WinterExpress(QWidget):
         return not user32.IsWindowVisible(root)
 
     def update_scene(self):
+        step = TIMER_INTERVAL / SIMULATION_INTERVAL
         show = self.desktop_is_active()
         if show != self.overlay_visible:
             self.overlay_visible = show
@@ -393,18 +441,25 @@ class WinterExpress(QWidget):
         self.animate_snow()
         if not self.paused:
             if self.train_name == BIG_BOY_NAME:
-                self.big_boy_frame += 1
-                self.train_parts = [self.render_big_boy_frame()]
-                self.train_part_bounds = [self.visible_bounds(self.train_parts[0])]
-                self.train_width = self.train_part_bounds[0][2] - self.train_part_bounds[0][0]
+                self.big_boy_frame_elapsed += step
+                if self.big_boy_frame_elapsed >= 1.0:
+                    self.big_boy_frame += int(self.big_boy_frame_elapsed)
+                    self.big_boy_frame_elapsed %= 1.0
+                    self.train_parts = [self.render_big_boy_frame()]
+                    self.train_part_bounds = [self.visible_bounds(self.train_parts[0])]
+                    self.train_width = self.train_part_bounds[0][2] - self.train_part_bounds[0][0]
+                self.train_y = self.taskbar_top - self.train_height - 1
+            else:
+                self.train_y = self.taskbar_top - self.train_height - 1
             if self.wait_frames > 0:
-                self.wait_frames -= 1
-                if self.wait_frames == 0:
+                self.wait_frames -= step
+                if self.wait_frames <= 0:
+                    self.wait_frames = 0
                     self.load_random_train()
             else:
                 if self.random_stop_selected and not self.random_stop_done:
                     if self.random_stop_active:
-                        self.random_stop_frames -= 1
+                        self.random_stop_frames -= step
                         if self.random_stop_frames <= 0:
                             self.random_stop_active = False
                             self.random_stop_done = True
@@ -428,10 +483,10 @@ class WinterExpress(QWidget):
                                     math.sqrt(2 * STOP_BRAKE_ACCELERATION * distance),
                                 )
                 if not self.random_stop_active:
-                    self.current_speed = min(float(self.speed), self.current_speed + STOP_ACCELERATION)
-                    self.x -= self.current_speed
+                    self.current_speed = min(float(self.speed), self.current_speed + STOP_ACCELERATION * step)
+                    self.x -= self.current_speed * step
                 if self.departure_burst > 0:
-                    self.departure_burst -= 1
+                    self.departure_burst -= step
                 if self.x < -self.train_width - 30:
                     self.wait_frames = random.randint(round(MIN_GAP_SECONDS * 1000 / TIMER_INTERVAL), round(MAX_GAP_SECONDS * 1000 / TIMER_INTERVAL))
                     self.smoke = []
@@ -441,10 +496,10 @@ class WinterExpress(QWidget):
                     alive = []
                     for puff in self.smoke:
                         puff["phase"] += 0.035
-                        puff["x"] += puff["vx"] + math.sin(puff["phase"]) * 0.12
-                        puff["y"] += puff["vy"]
-                        puff["r"] += 0.045
-                        puff["life"] -= 1
+                        puff["x"] += (puff["vx"] + math.sin(puff["phase"]) * 0.12) * step
+                        puff["y"] += puff["vy"] * step
+                        puff["r"] += 0.045 * step
+                        puff["life"] -= step
                         if puff["life"] > 0:
                             alive.append(puff)
                     self.smoke = alive
@@ -454,14 +509,14 @@ class WinterExpress(QWidget):
         if not self.ridge:
             return
         snow = QPainterPath()
-        snow.moveTo(0, self.overlay_height - self.snow_offset)
+        snow.moveTo(0, SNOW_HEIGHT)
         snow.lineTo(self.ridge[0])
         for index in range(1, len(self.ridge)):
             previous = self.ridge[index - 1]
             current = self.ridge[index]
             middle = QPointF((previous.x() + current.x()) / 2, (previous.y() + current.y()) / 2)
             snow.quadTo(previous, middle)
-        snow.lineTo(self.logical_width, self.overlay_height - self.snow_offset)
+        snow.lineTo(self.logical_width, SNOW_HEIGHT)
         snow.closeSubpath()
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(239, 247, 255, 245))
@@ -494,7 +549,7 @@ class WinterExpress(QWidget):
         painter.setPen(Qt.PenStyle.NoPen)
         for flake in self.flakes:
             painter.setBrush(QColor(250, 252, 255, flake["alpha"]))
-            painter.drawEllipse(QPointF(flake["x"], flake["y"] + self.snow_offset), flake["radius"], flake["radius"])
+            painter.drawEllipse(QPointF(flake["x"], flake["y"]), flake["radius"], flake["radius"])
         painter.save()
         painter.translate(0, self.snow_offset)
         self.paint_snowbank(painter)
