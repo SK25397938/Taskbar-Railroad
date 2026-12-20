@@ -1,4 +1,5 @@
 import ctypes
+import importlib.util
 import math
 import random
 import sys
@@ -16,6 +17,7 @@ except Exception:
 from PySide6.QtCore import Qt, QTimer, QPointF
 from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QAction, QIcon, QPixmap, QImage
 from PySide6.QtWidgets import QApplication, QWidget, QSystemTrayIcon, QMenu, QMessageBox
+from PIL import Image
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
 GetWindowLongPtr = getattr(user32, "GetWindowLongPtrW", user32.GetWindowLongW)
@@ -47,6 +49,8 @@ HWND_TOPMOST = wintypes.HWND(-1)
 GA_ROOT = 2
 
 ASSET_DIR = Path(__file__).parent / "assets"
+BIG_BOY_MODULE_PATH = ASSET_DIR / "Big Boy" / "bigboy_v8.py"
+BIG_BOY_NAME = "up_bigboy_4014_animated"
 TRAIN_FILES = [
     "csx_7317.png",
     "up_es44ac_2679.png",
@@ -59,7 +63,7 @@ AUTORACK_TRAIN_CHANCE = 0.035
 FREIGHT_FORMATIONS = (
     ("coal_hopper_consist", "Coal Hopper", 22, (1, 2)),
     ("centerbeam_csx_consist", "Centerbeam Flatcar and CSX Boxcar", 33, (1, 2, 3)),
-    ("autorack_consist", "Autorack", 57, (1, 2, 3, 4, 25, 26)),
+    ("autorack_consist", "Autorack", 47, (1, 2, 3, 4, 25, 26)),
 )
 UP_FREIGHT_FORMATIONS = (
     ("up_autorack_consist", "UP autotrack", 21, (1,)),
@@ -105,6 +109,16 @@ STOP_ACCELERATION = 0.10
 STOP_BRAKE_ACCELERATION = 0.10
 DEPARTURE_BURST_SECONDS = 2.5
 
+def load_big_boy_module():
+    spec = importlib.util.spec_from_file_location("taskbar_railroad_bigboy_v8", BIG_BOY_MODULE_PATH)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Could not load Big Boy renderer: {BIG_BOY_MODULE_PATH}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    module.setup(200)
+    module.build()
+    return module
+
 def get_taskbar():
     hwnd = user32.FindWindowW("Shell_TrayWnd", None)
     if not hwnd:
@@ -141,6 +155,8 @@ class WinterExpress(QWidget):
         self.departure_burst = 0
         self.x = self.logical_width + 700.0
         self.train_parts = []
+        self.big_boy_module = load_big_boy_module()
+        self.big_boy_frame = 0
         self.train_name = ""
         self.train_width = 0
         self.train_part_bounds = []
@@ -184,6 +200,16 @@ class WinterExpress(QWidget):
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.update_scene)
         self.timer.start(TIMER_INTERVAL)
+
+    def render_big_boy_frame(self):
+        module = self.big_boy_module
+        frame = Image.new("RGBA", (module.CW, module.CH), (0, 0, 0, 0))
+        module.draw_loco(frame, self.big_boy_frame % module.N, fx=True)
+        frame = frame.resize((round(module.CWR / module.CHR * self.train_height), self.train_height), Image.Resampling.LANCZOS)
+        raw = frame.tobytes("raw", "RGBA")
+        image = QImage(raw, frame.width, frame.height, frame.width * 4, QImage.Format.Format_RGBA8888).copy()
+        pixmap = QPixmap.fromImage(image).scaledToHeight(self.train_height, Qt.TransformationMode.SmoothTransformation)
+        return pixmap
 
     def load_available_trains(self):
         available = []
@@ -248,7 +274,10 @@ class WinterExpress(QWidget):
 
     def load_random_train(self):
         rare_roll = random.random()
-        if self.special_train_parts and self.train_name != "up_988_complete_consist" and rare_roll < SPECIAL_TRAIN_CHANCE:
+        if self.train_name != BIG_BOY_NAME and rare_roll >= 0.96:
+            self.train_name = BIG_BOY_NAME
+            self.train_parts = [self.render_big_boy_frame()]
+        elif self.special_train_parts and self.train_name != "up_988_complete_consist" and rare_roll < SPECIAL_TRAIN_CHANCE:
             self.train_name = "up_988_complete_consist"
             self.train_parts = self.special_train_parts
         elif self.autorack_train_parts and self.train_name != "autorack_consist" and SPECIAL_TRAIN_CHANCE <= rare_roll < SPECIAL_TRAIN_CHANCE + AUTORACK_TRAIN_CHANCE:
@@ -363,6 +392,11 @@ class WinterExpress(QWidget):
                 self.hide()
         self.animate_snow()
         if not self.paused:
+            if self.train_name == BIG_BOY_NAME:
+                self.big_boy_frame += 1
+                self.train_parts = [self.render_big_boy_frame()]
+                self.train_part_bounds = [self.visible_bounds(self.train_parts[0])]
+                self.train_width = self.train_part_bounds[0][2] - self.train_part_bounds[0][0]
             if self.wait_frames > 0:
                 self.wait_frames -= 1
                 if self.wait_frames == 0:

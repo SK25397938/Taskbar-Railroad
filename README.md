@@ -48,6 +48,7 @@ Locomotives and complete passenger and freight trains roll across the bottom of 
 | Locomotive | Preview | Asset |
 |---|---|---|
 | **CSX 7317** | ![CSX 7317](assets/csx_7317.png) | `csx_7317.png` |
+| **Union Pacific BIG BOY** | ![UP BIG BOY](assets/bigboy.png) | `bigboy.png` |
 | **Union Pacific ES44AC 2679** | ![UP ES44AC](assets/up_es44ac_2679.png) | `up_es44ac_2679.png` |
 | **Union Pacific DDA40X 6936** | ![UP DDA40X](assets/up_dda40x_6936.png) | `up_dda40x_6936.png` |
 | **EMD SD40-2** | ![SD40-2](assets/Autorack/25.png) | `Autorack/25.png` |
@@ -80,8 +81,8 @@ The entire formation appears together as one continuous train rather than spawni
 
 **Appearance rules:**
 
-- Approximately 3.5% chance whenever a new train is selected.
-- All six components appear together.
+- Approximately 9.0% chance whenever a new train is selected.
+- All seven components appear together.
 - Original sequence is preserved.
 - Individual coaches never spawn separately.
 - The complete formation moves as one train.
@@ -138,7 +139,7 @@ Three complete CSX freight formations are included.
 |---|---:|---:|
 | Coal Hopper | 2 | 20 |
 | Centerbeam Flatcar and CSX Boxcar | 3 | 30 |
-| Autorack | 6 | 51 |
+| Autorack | 6 | 41 |
 
 #### 1. Coal Hopper
 
@@ -167,7 +168,7 @@ Three complete CSX freight formations are included.
 
 **Locomotives:** `1.png`, `2.png`, `3.png`, `4.png`, `25.png`, `26.png`
 
-**Freight cars:** 51
+**Freight cars:** 41
 
 | Preview | Asset |
 |---|---|
@@ -301,6 +302,8 @@ When a train leaves the screen, another formation is selected randomly, avoiding
 
 Standard locomotives, Amtrak passenger trains, CSX freight formations and Union Pacific freight formations participate in regular rotation.
 
+Union Pacific Big Boy No. 4014 is generated from `assets/Big Boy/bigboy_v8.py` and appears in the regular locomotive rotation as `assets/bigboy.png`.
+
 The Union Pacific No. 988 passenger formation and CSX Autorack formation have independent rare selection chances of approximately 3.5% each.
 
 ## Project Structure
@@ -311,6 +314,8 @@ Taskbar-Railroad/
 │   ├── csx_7317.png
 │   ├── up_es44ac_2679.png
 │   ├── up_dda40x_6936.png
+│   ├── Big Boy/
+│   │   └── bigboy_v8.py
 │   ├── up_988_consist/
 │   ├── amtrak_146_831_consist/
 │   ├── amtrak_phase_v_consist/
