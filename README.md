@@ -45,6 +45,14 @@ Locomotives and complete passenger and freight trains roll across the bottom of 
 - **System-tray controls:** Pause, resume or exit.
 - **Single combined overlay:** Train and snowfall share one window and timer.
 
+## Effects and characters
+
+![Animated rail guard](assets/rail_guard.svg)
+
+The rail guard appears occasionally, walks in from the left, pauses beside the railway lamp, and continues across the screen carrying a lantern. He returns after a randomized 3–4 minute interval.
+
+The overlay also includes falling snow, smoke, snow gusts, shooting stars, rare meteor showers, sky lanterns, a simulated 30-minute dusk glow, and snow accumulating on the lamp.
+
 ## The Locomotives
 
 | Locomotive | Preview | Asset | the chnages 

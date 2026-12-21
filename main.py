@@ -3,6 +3,7 @@ import importlib.util
 import math
 import random
 import sys
+import time
 from pathlib import Path
 from ctypes import wintypes
 
@@ -191,6 +192,8 @@ class WinterExpress(QWidget):
         self.paused = False
         self.snow_base_y = self.taskbar_top - 7
         self.snow_cycle = 0.0
+        self.dusk_cycle = 0.0
+        self.lamp_flicker = 1.0
         self.snow_intensity = 0.45
         self.snow_count_min = max(35, self.logical_width // 18)
         self.snow_count_max = max(self.snow_count_min + 1, self.logical_width // 7)
@@ -446,6 +449,31 @@ class WinterExpress(QWidget):
             if flake["y"] >= self.snow_base_y - 1:
                 flake.update(self.new_flake(random.uniform(0, self.logical_width), -random.uniform(2, self.overlay_height)))
 
+    def animate_gust(self):
+        """Occasionally push the falling snow sideways with a smooth gust."""
+        def frames(seconds):
+            return round(seconds * 1000 / TIMER_INTERVAL)
+
+        if not hasattr(self, "gust_wait"):
+            self.gust_wait, self.gust_left = frames(10), 0
+        if self.paused:
+            return
+
+        if self.gust_left <= 0:
+            self.gust_wait -= 1
+            if self.gust_wait > 0:
+                return
+            self.gust_total = self.gust_left = frames(random.uniform(4, 7))
+            self.gust_power = random.choice((-1, 1)) * random.uniform(1.5, 2.8)
+            self.gust_wait = frames(random.uniform(30, 70))
+
+        wind = self.gust_power * math.sin(math.pi * self.gust_left / self.gust_total)
+        for flake in self.flakes:
+            flake["x"] = (flake["x"] + wind * flake["radius"]) % self.logical_width
+        if self.lantern is not None:
+            self.lantern["x"] += wind * 0.8
+        self.gust_left -= 1
+
     def desktop_is_active(self):
         foreground = user32.GetForegroundWindow()
         if not foreground:
@@ -467,9 +495,19 @@ class WinterExpress(QWidget):
             else:
                 self.hide()
         self.animate_snow()
+        self.animate_gust()
+        if not self.paused:
+            self.dusk_cycle = (self.dusk_cycle + TIMER_INTERVAL / 1000) % 1800.0
+            if random.random() < 0.16:
+                self.lamp_flicker = random.uniform(0.68, 0.96)
+            else:
+                self.lamp_flicker = min(1.0, self.lamp_flicker + 0.08)
         if not self.paused:
             if self.train_name == BIG_BOY_NAME:
-                self.big_boy_frame_elapsed += step
+                wheel_rate = 0.0
+                if self.wait_frames == 0 and not self.random_stop_active:
+                    wheel_rate = min(1.0, max(0.0, self.current_speed / max(float(self.speed), 1.0)))
+                self.big_boy_frame_elapsed += step * wheel_rate
                 if self.big_boy_frame_elapsed >= 1.0:
                     self.big_boy_frame += int(self.big_boy_frame_elapsed)
                     self.big_boy_frame_elapsed %= 1.0
@@ -599,6 +637,7 @@ class WinterExpress(QWidget):
 
     def paint_lamp(self, painter: QPainter):
         """Draw the glowing railway lamp post on the snowbank."""
+        flicker = self.lamp_flicker
         base_y = self.taskbar_top - 6
         lamp_x = self.logical_width * 0.09
         lamp_height = 42
@@ -622,17 +661,82 @@ class WinterExpress(QWidget):
         painter.drawRect(lamp_x - 4, lamp_top + 4, 8, 7)
 
         glass = QLinearGradient(0, lamp_top + 5, 0, lamp_top + 10)
-        glass.setColorAt(0.0, QColor(255, 238, 178, 245))
-        glass.setColorAt(1.0, QColor(255, 196, 84, 245))
+        glass.setColorAt(0.0, QColor(255, 238, 178, int(245 * flicker)))
+        glass.setColorAt(1.0, QColor(255, 196, 84, int(245 * flicker)))
         painter.setBrush(glass)
         painter.drawRect(QRectF(lamp_x - 3, lamp_top + 5, 6, 5))
 
         bulb_glow = QRadialGradient(QPointF(lamp_x, lamp_top + 7), 5)
-        bulb_glow.setColorAt(0.0, QColor(255, 255, 230, 255))
-        bulb_glow.setColorAt(0.6, QColor(255, 230, 130, 240))
-        bulb_glow.setColorAt(1.0, QColor(255, 190, 60, 100))
+        bulb_glow.setColorAt(0.0, QColor(255, 255, 230, int(255 * flicker)))
+        bulb_glow.setColorAt(0.6, QColor(255, 230, 130, int(240 * flicker)))
+        bulb_glow.setColorAt(1.0, QColor(255, 190, 60, int(100 * flicker)))
         painter.setBrush(bulb_glow)
         painter.drawEllipse(QPointF(lamp_x, lamp_top + 7), 3.0, 3.5)
+
+    def drop_snow_clumps(self):
+        x, y = self.logical_width * 0.09, self.taskbar_top - 48
+        for dx, vx, radius in ((-4, -0.5, 2.8), (1, 0.15, 2.2), (4, 0.55, 1.9)):
+            self.clumps.append({
+                "x": x + dx, "y": y, "vx": vx, "vy": 0.0,
+                "r": radius, "burst": False,
+            })
+
+    def paint_snow_cap(self, painter: QPainter):
+        """Build snow on the lamp, then break it into falling clumps."""
+        if not hasattr(self, "cap_level"):
+            self.cap_level, self.cap_seconds, self.clumps = 0.0, 15, []
+        if not self.paused:
+            self.cap_level += TIMER_INTERVAL / (self.cap_seconds * 1000)
+            if self.cap_level >= 1.0:
+                self.drop_snow_clumps()
+                self.cap_level, self.cap_seconds = 0.0, random.uniform(60, 120)
+
+        x, top = self.logical_width * 0.09, self.taskbar_top - 48
+        height = 6 * self.cap_level
+        if height < 0.3:
+            return
+        cap = QPainterPath(QPointF(x - 6, top + 4))
+        cap.quadTo(x - 3, top - height, x, top - height)
+        cap.quadTo(x + 3, top - height, x + 6, top + 4)
+        cap.quadTo(x, top, x - 6, top + 4)
+        painter.save()
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(246, 250, 255))
+        painter.drawPath(cap)
+        painter.restore()
+
+    def paint_snow_clumps(self, painter: QPainter):
+        """Animate falling snow clumps and their small landing bursts."""
+        ground = self.taskbar_top - 9
+        clumps = getattr(self, "clumps", [])
+        if not self.paused:
+            bits = []
+            for clump in clumps:
+                clump["vy"] += 0.08
+                clump["x"] += clump["vx"]
+                clump["y"] += clump["vy"]
+                if clump["y"] >= ground:
+                    if not clump["burst"]:
+                        for _ in range(5):
+                            bits.append({
+                                "x": clump["x"], "y": ground - 1,
+                                "vx": random.uniform(-1, 1),
+                                "vy": -random.uniform(0.4, 1.1),
+                                "r": 0.9, "burst": True,
+                            })
+                else:
+                    bits.append(clump)
+            self.clumps = clumps = bits
+
+        painter.save()
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(246, 250, 255))
+        for clump in clumps:
+            painter.drawEllipse(
+                QPointF(clump["x"], clump["y"]),
+                clump["r"], clump["r"] * 0.85,
+            )
+        painter.restore()
 
     def paint_lamp_halo(self, painter: QPainter):
         """Warm light falling off with distance; drawn behind the trains so it never shows through them."""
@@ -700,6 +804,12 @@ class WinterExpress(QWidget):
 
     def paint_birds(self, painter: QPainter, step: float = 1.0):
         """Update and draw the flock."""
+        if (
+            getattr(self, "owl_state", "away") != "away"
+            or getattr(self, "lantern", None) is not None
+            or getattr(self, "meteors", [])
+        ):
+            return
         if not hasattr(self, "birds"):
             self.spawn_birds()
         if self.bird_wait > 0:
@@ -796,14 +906,317 @@ class WinterExpress(QWidget):
         painter.drawEllipse(head, 1.8, 1.8)
         painter.restore()
 
+    def paint_owl(self, painter: QPainter):
+        """Draw an owl that occasionally flies to and perches on the lamp."""
+        def frames(seconds):
+            return round(seconds * 1000 / TIMER_INTERVAL)
+
+        if not hasattr(self, "owl_state"):
+            self.owl_state, self.owl_timer, self.owl_side = "away", frames(12), 1
+            self.owl_flight = frames(3.5)
+
+        birds_active = any(
+            -80 <= bird["x"] <= self.logical_width + 80
+            for bird in getattr(self, "birds", [])
+        ) and getattr(self, "bird_wait", 0) <= 0
+        if self.owl_state == "away" and birds_active:
+            return
+
+        owl_speed = 3.0  # logical pixels per frame
+        perch_x = self.logical_width * 0.09
+
+        def edge_distance(side):
+            return (self.logical_width + 60 - perch_x) if side == 1 else (perch_x + 60)
+
+        def flight_frames(side):
+            return max(1, round(edge_distance(side) / owl_speed))
+
+        perch = QPointF(self.logical_width * 0.09, self.taskbar_top - 48 - 7)
+        flight = self.owl_flight
+
+        if not self.paused:
+            self.owl_timer -= 1
+            if self.owl_timer <= 0:
+                if self.owl_state == "away":
+                    self.owl_side = random.choice((-1, 1))
+                    self.owl_flight = flight_frames(self.owl_side)
+                    self.owl_state, self.owl_timer = "arriving", self.owl_flight
+                elif self.owl_state == "arriving":
+                    self.owl_state, self.owl_timer = "perched", frames(random.uniform(15, 30))
+                elif self.owl_state == "perched":
+                    # Leave through the opposite side from the one used to arrive.
+                    self.owl_side = -self.owl_side
+                    self.owl_flight = flight_frames(self.owl_side)
+                    self.owl_state, self.owl_timer = "leaving", self.owl_flight
+                else:
+                    # Stay off-screen for a while before starting another pass.
+                    self.owl_state, self.owl_timer = "away", frames(random.uniform(240, 420))
+
+        flight = self.owl_flight
+
+        if self.owl_state == "away":
+            return
+
+        flying = self.owl_state != "perched"
+        x, y = perch.x(), perch.y()
+        if flying:
+            left = max(0.0, self.owl_timer / flight)
+            away = left if self.owl_state == "arriving" else 1 - left
+            x += self.owl_side * edge_distance(self.owl_side) * away
+            y -= 130 * away * away + 8 * math.sin(math.pi * away)
+
+        painter.save()
+        painter.translate(x, y)
+        painter.scale(0.7, 0.7)
+        painter.setPen(Qt.PenStyle.NoPen)
+        body = QColor(126, 98, 74)
+
+        if flying:
+            flap = 7 * math.sin(self.owl_timer * 0.3)
+            painter.setBrush(QColor(104, 80, 60))
+            for side in (-1, 1):
+                painter.drawPolygon(QPolygonF([
+                    QPointF(side * 3, -2),
+                    QPointF(side * 14, -flap),
+                    QPointF(side * 4, 3),
+                ]))
+
+        painter.setBrush(body)
+        painter.drawEllipse(QPointF(0, 0), 5.5, 7)
+        painter.drawPolygon(QPolygonF([
+            QPointF(-5, -4), QPointF(-4, -10), QPointF(-1, -6),
+        ]))
+        painter.drawPolygon(QPolygonF([
+            QPointF(5, -4), QPointF(4, -10), QPointF(1, -6),
+        ]))
+        painter.setBrush(QColor(196, 170, 138))
+        painter.drawEllipse(QPointF(0, 2), 3.2, 4)
+
+        blinking = not flying and self.owl_timer % frames(4) < frames(0.15)
+        for side in (-2.2, 2.2):
+            if blinking:
+                painter.setPen(QPen(QColor(50, 35, 25), 1))
+                painter.drawLine(QPointF(side - 1.5, -3), QPointF(side + 1.5, -3))
+                painter.setPen(Qt.PenStyle.NoPen)
+            else:
+                painter.setBrush(QColor(255, 214, 90))
+                painter.drawEllipse(QPointF(side, -3), 1.9, 1.9)
+                painter.setBrush(QColor(30, 22, 18))
+                painter.drawEllipse(QPointF(side, -3), 0.9, 0.9)
+
+        painter.setBrush(QColor(232, 152, 60))
+        painter.drawPolygon(QPolygonF([
+            QPointF(-1.2, -1.5), QPointF(1.2, -1.5), QPointF(0, 1),
+        ]))
+        painter.restore()
+
+    def paint_sky_lantern(self, painter: QPainter):
+        """Draw a softly glowing lantern drifting upward through the sky."""
+        def frames(seconds):
+            return round(seconds * 1000 / TIMER_INTERVAL)
+
+        if not hasattr(self, "lantern"):
+            self.lantern, self.lantern_wait = None, frames(8)
+
+        birds_active = any(
+            -80 <= bird["x"] <= self.logical_width + 80
+            for bird in getattr(self, "birds", [])
+        ) and getattr(self, "bird_wait", 0) <= 0
+
+        if self.lantern is None:
+            if self.paused or birds_active:
+                return
+            self.lantern_wait -= 1
+            if self.lantern_wait > 0:
+                return
+            self.lantern = {
+                "x": random.uniform(self.logical_width * 0.2, self.logical_width * 0.85),
+                "y": self.taskbar_top - 90,
+                "age": 0,
+                "life": frames(random.uniform(25, 35)),
+            }
+
+        item = self.lantern
+        if not self.paused:
+            item["age"] += 1
+            item["y"] -= 0.3
+            item["x"] += 0.12 + 0.15 * math.sin(item["age"] * 0.02)
+
+        if item["age"] >= item["life"]:
+            self.lantern, self.lantern_wait = None, frames(random.uniform(50, 120))
+            return
+
+        fade = min(
+            1.0,
+            item["age"] / frames(3),
+            (item["life"] - item["age"]) / frames(3),
+        )
+        centre = QPointF(item["x"], item["y"])
+
+        painter.save()
+        painter.setPen(Qt.PenStyle.NoPen)
+        halo = QRadialGradient(centre, 18)
+        halo.setColorAt(0.0, QColor(255, 180, 80, int(110 * fade)))
+        halo.setColorAt(1.0, QColor(255, 140, 40, 0))
+        painter.setBrush(halo)
+        painter.drawEllipse(centre, 18, 18)
+        painter.setBrush(QColor(255, 172, 72, int(225 * fade)))
+        x, y = centre.x(), centre.y()
+        painter.drawPolygon(QPolygonF([
+            QPointF(x - 4, y - 5), QPointF(x + 4, y - 5),
+            QPointF(x + 3, y + 5), QPointF(x - 3, y + 5),
+        ]))
+        painter.setBrush(QColor(255, 240, 180, int(255 * fade)))
+        painter.drawEllipse(QPointF(x, y + 3), 1.6, 1.6)
+        painter.restore()
+
+    def paint_meteor_shower(self, painter: QPainter):
+        """Draw a rare, twelve-second meteor shower during a clear sky."""
+        if not hasattr(self, "shower_at"):
+            self.shower_at = time.monotonic() + 20
+            self.shower_frames, self.meteors = 0, []
+
+        birds_active = any(
+            -80 <= bird["x"] <= self.logical_width + 80
+            for bird in getattr(self, "birds", [])
+        ) and getattr(self, "bird_wait", 0) <= 0
+        sky_blocked = birds_active or getattr(self, "lantern", None) is not None
+
+        if not self.paused:
+            if not self.meteors and not sky_blocked and time.monotonic() >= self.shower_at:
+                self.shower_at = time.monotonic() + 3600
+                self.shower_frames = round(12000 / TIMER_INTERVAL)
+            if self.shower_frames > 0 and not sky_blocked:
+                self.shower_frames -= 1
+                if random.random() < 0.035:
+                    self.meteors.append({
+                        "x": random.uniform(self.logical_width * 0.2, self.logical_width * 1.1),
+                        "y": random.uniform(0, self.taskbar_top * 0.25),
+                        "speed": random.uniform(7, 11),
+                        "age": 0,
+                        "life": random.randint(40, 65),
+                    })
+            for meteor in self.meteors:
+                meteor["x"] -= meteor["speed"]
+                meteor["y"] += meteor["speed"] * 0.5
+                meteor["age"] += 1
+            self.meteors = [meteor for meteor in self.meteors if meteor["age"] < meteor["life"]]
+
+        painter.save()
+        for meteor in self.meteors:
+            alpha = int(230 * math.sin(math.pi * meteor["age"] / meteor["life"]))
+            head = QPointF(meteor["x"], meteor["y"])
+            tail = QPointF(
+                meteor["x"] + meteor["speed"] * 7,
+                meteor["y"] - meteor["speed"] * 3.5,
+            )
+            trail = QLinearGradient(head, tail)
+            trail.setColorAt(0.0, QColor(255, 255, 255, alpha))
+            trail.setColorAt(1.0, QColor(170, 205, 255, 0))
+            painter.setPen(QPen(trail, 1.5))
+            painter.drawLine(head, tail)
+        painter.restore()
+
+    def paint_dusk_glow(self, painter: QPainter):
+        """Draw a faint pink band using a repeating thirty-minute cycle."""
+        cycle_position = self.dusk_cycle / 1800.0
+        strength = math.sin(math.pi * cycle_position)
+
+        top = 0
+        bottom = self.overlay_height
+        glow = QLinearGradient(0, top, 0, bottom)
+        glow.setColorAt(0.0, QColor(150, 110, 210, 0))
+        glow.setColorAt(0.6, QColor(240, 130, 180, int(45 * strength)))
+        glow.setColorAt(1.0, QColor(255, 170, 130, int(90 * strength)))
+        painter.fillRect(QRectF(0, top, self.logical_width, bottom), glow)
+
+    def paint_stationmaster(self, painter: QPainter):
+        """Walk a stationmaster in from the left to inspect the lamp."""
+        if not hasattr(self, "master_state"):
+            self.master_state, self.master_x = "away", -20.0
+            self.master_step = 0.0
+            self.master_timer = round(5 * 1000 / TIMER_INTERVAL)
+        stop_x = self.logical_width * 0.09 - 16
+        if not self.paused:
+            if self.master_state == "away":
+                self.master_timer -= 1
+                if self.master_timer <= 0:
+                    self.master_state, self.master_x = "coming", -20.0
+            elif self.master_state == "checking":
+                self.master_timer -= 1
+                if self.master_timer <= 0:
+                    self.master_state = "leaving"
+            else:
+                self.master_x += 0.6
+                self.master_step += 0.13
+                if self.master_state == "coming" and self.master_x >= stop_x:
+                    self.master_state = "checking"
+                    self.master_timer = round(5 * 1000 / TIMER_INTERVAL)
+                elif self.master_x > self.logical_width + 20:
+                    self.master_state = "away"
+                    self.master_timer = round(random.uniform(180, 240) * 1000 / TIMER_INTERVAL)
+        if self.master_state == "away":
+            return
+        checking = self.master_state == "checking"
+        swing = 0 if checking else math.sin(self.master_step)
+        bob = 0 if checking else abs(math.cos(self.master_step)) * 1.2
+        painter.save()
+        painter.translate(self.master_x, self.taskbar_top - 7 - bob)
+        painter.scale(0.45, 0.45)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(60, 80, 120, 70))
+        painter.drawEllipse(QPointF(0, 1), 13, 2)
+        for side, colour in ((-1, QColor(30, 32, 44)), (1, QColor(52, 56, 74))):
+            foot = side * swing * 6 + side * 2.8
+            painter.setPen(QPen(colour, 4.2))
+            painter.drawLine(QPointF(side * 2.5, -15), QPointF(foot, -4))
+            painter.setPen(Qt.PenStyle.NoPen)
+            painter.setBrush(QColor(22, 18, 16))
+            painter.drawRoundedRect(QRectF(foot - 3, -5, 8, 5), 1, 1)
+        painter.setBrush(QColor(38, 62, 118))
+        painter.drawPolygon(QPolygonF([QPointF(-6, -34), QPointF(6, -34), QPointF(9, -11), QPointF(-10, -11)]))
+        painter.setPen(QPen(QColor(24, 20, 20), 2.4))
+        painter.drawLine(QPointF(-8, -18), QPointF(9, -18))
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(240, 196, 80))
+        painter.drawRect(QRectF(1, -20, 4, 4))
+        painter.setBrush(QColor(236, 190, 155))
+        painter.drawEllipse(QPointF(0, -41.5), 5.8, 6.2)
+        painter.setBrush(QColor(176, 42, 50))
+        painter.drawPolygon(QPolygonF([QPointF(-7, -46), QPointF(-4, -52), QPointF(5, -52), QPointF(7, -46)]))
+        painter.setPen(QPen(QColor(30, 26, 30), 2.2))
+        painter.drawLine(QPointF(-6, -46), QPointF(6, -46))
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(35, 25, 22))
+        painter.drawEllipse(QPointF(3, -42.5), 0.9, 0.9)
+        painter.setBrush(QColor(225, 222, 216))
+        painter.drawEllipse(QPointF(4, -39), 2.8, 1.2)
+        hand_x, hand_y = 13 + swing * 1.5, -23
+        painter.setPen(QPen(QColor(38, 62, 118), 4.4))
+        painter.drawLine(QPointF(3, -30), QPointF(hand_x, hand_y))
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(255, 196, 90, 45))
+        painter.drawEllipse(QPointF(hand_x, hand_y + 7), 12, 12)
+        painter.setBrush(QColor(255, 224, 130))
+        painter.drawRoundedRect(QRectF(hand_x - 3, hand_y + 4, 6, 7), 1, 1)
+        painter.setBrush(QColor(255, 250, 215))
+        painter.drawEllipse(QPointF(hand_x, hand_y + 7), 1.2, 2.2)
+        painter.restore()
+
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        self.paint_dusk_glow(painter)
         self.paint_shooting_star(painter)
+        self.paint_owl(painter)
+        self.paint_sky_lantern(painter)
+        self.paint_meteor_shower(painter)
         self.paint_birds(painter)
         self.paint_lamp_halo(painter)
         self.paint_lamp(painter)
+        self.paint_snow_cap(painter)
+        self.paint_snow_clumps(painter)
         for puff in self.smoke:
             fade = max(0.0, min(1.0, puff["life"] / puff["max_life"]))
             painter.setPen(Qt.PenStyle.NoPen)
@@ -819,6 +1232,7 @@ class WinterExpress(QWidget):
             for part, (left, _, right, _) in zip(self.train_parts, self.train_part_bounds):
                 painter.drawPixmap(int(part_x - left), self.train_y, part)
                 part_x += right - left + self.train_coupling_gap
+        self.paint_stationmaster(painter)
         painter.setPen(Qt.PenStyle.NoPen)
         for flake in self.flakes:
             painter.setBrush(QColor(250, 252, 255, flake["alpha"]))
