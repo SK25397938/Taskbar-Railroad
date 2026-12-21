@@ -78,16 +78,19 @@ UP_FREIGHT_FORMATIONS = (
     ("up_double_stack_consist", "Double-stack Well Car", 33, (1, 2, 3)),
 )
 TRAIN_COUPLING_GAPS = {
-    "up_988_complete_consist": 0,
-    "amtrak_162_complete_consist": 0,
-    "amtrak_phase_v_24_complete_consist": 0,
-    "mix_consist": 0,
-    "hopper_consist": 0,
-    "centerbeam_csx_consist": 0,
-    "autorack_consist": 0,
-    "up_autorack_consist": 0,
-    "up_boxcar_consist": 0,
-    "up_double_stack_consist": 0,
+    "up_988_complete_consist": -1.5,
+    "amtrak_162_complete_consist": -1.5,
+    "amtrak_phase_v_24_complete_consist": -1.5,
+    "mix_consist": -1.5,
+    "hopper_consist": -1.5,
+    "centerbeam_csx_consist": -1.5,
+    "autorack_consist": -1.5,
+    "up_autorack_consist": -1.5,
+    "up_boxcar_consist": -1.5,
+    "up_double_stack_consist": -1.5,
+    "scb_consist": -1.8,
+    "sf_boxcar_consist": -1.5,
+    "sf_coal_consist": -1.5,
 }
 TRAIN_EXHAUST_POINTS = {
     BIG_BOY_NAME: ((0, 0.15),),
@@ -738,10 +741,66 @@ class WinterExpress(QWidget):
                 round(100 * 1000 / TIMER_INTERVAL),
             )
 
+    def paint_shooting_star(self, painter: QPainter):
+        """Draw an occasional shooting star with a fading tail."""
+        def frames(seconds):
+            return round(seconds * 1000 / TIMER_INTERVAL)
+
+        if not hasattr(self, "star"):
+            self.star = None
+            self.star_wait = frames(5)
+
+        if self.star is None:
+            if self.paused:
+                return
+            self.star_wait -= 1
+            if self.star_wait > 0:
+                return
+            direction = random.choice((1, -1))
+            life = frames(random.uniform(0.8, 1.3))
+            self.star = {
+                "x": random.uniform(self.logical_width * 0.2, self.logical_width * 0.8),
+                "y": random.uniform(20, max(40, self.taskbar_top * 0.3)),
+                "vx": direction * random.uniform(7, 10),
+                "vy": random.uniform(2.5, 4),
+                "life": life,
+                "max_life": life,
+            }
+
+        star = self.star
+        if not self.paused:
+            star["x"] += star["vx"]
+            star["y"] += star["vy"]
+            star["life"] -= 1
+
+        if star["life"] <= 0:
+            self.star = None
+            self.star_wait = frames(random.uniform(45, 120))
+            return
+
+        fade = math.sin(math.pi * star["life"] / star["max_life"])
+        head = QPointF(star["x"], star["y"])
+        tail = QPointF(star["x"] - star["vx"] * 10, star["y"] - star["vy"] * 10)
+
+        trail = QLinearGradient(head, tail)
+        trail.setColorAt(0.0, QColor(255, 255, 255, int(230 * fade)))
+        trail.setColorAt(1.0, QColor(170, 205, 255, 0))
+
+        painter.save()
+        pen = QPen(trail, 1.8)
+        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
+        painter.setPen(pen)
+        painter.drawLine(head, tail)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(QColor(255, 255, 255, int(255 * fade)))
+        painter.drawEllipse(head, 1.8, 1.8)
+        painter.restore()
+
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
+        self.paint_shooting_star(painter)
         self.paint_birds(painter)
         self.paint_lamp_halo(painter)
         self.paint_lamp(painter)
