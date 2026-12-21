@@ -14,8 +14,8 @@ try:
 except Exception:
     pass
 
-from PySide6.QtCore import Qt, QTimer, QPointF
-from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QAction, QIcon, QPixmap, QImage, QRadialGradient
+from PySide6.QtCore import Qt, QTimer, QPointF, QRectF
+from PySide6.QtGui import QColor, QPainter, QPainterPath, QPen, QAction, QIcon, QPixmap, QImage, QRadialGradient, QLinearGradient
 from PySide6.QtGui import QPolygonF
 from PySide6.QtWidgets import QApplication, QWidget, QSystemTrayIcon, QMenu, QMessageBox
 from PIL import Image, ImageDraw
@@ -68,6 +68,9 @@ FREIGHT_FORMATIONS = (
     ("hopper_consist", "Hopper", 21, (1, 2)),
     ("centerbeam_csx_consist", "Centerbeam Flatcar and CSX Boxcar", 33, (1, 2, 3)),
     ("autorack_consist", "Autorack", 47, (1, 2, 3, 4, 25, 26)),
+    ("scb_consist", "SCB", 33, (1, 2, 3)),
+    ("sf_boxcar_consist", "SF BOXCAR", 32, (1, 2)),
+    ("sf_coal_consist", "SF COAL", 22, (1, 2)),
 )
 UP_FREIGHT_FORMATIONS = (
     ("up_autorack_consist", "UP autotrack", 21, (1,)),
@@ -101,6 +104,9 @@ TRAIN_EXHAUST_POINTS = {
     "up_autorack_consist": ((0, 0.68),),
     "up_boxcar_consist": ((0, 0.68), (1, 0.68)),
     "up_double_stack_consist": ((0, 0.68), (1, 0.68), (2, 0.68)),
+    "scb_consist": ((0, 0.68), (1, 0.68), (2, 0.68)),
+    "sf_boxcar_consist": ((0, 0.68), (1, 0.68)),
+    "sf_coal_consist": ((0, 0.68), (1, 0.68)),
 }
 TRAIN_HEIGHT = 48
 BIG_BOY_HEIGHT = 96
@@ -114,9 +120,10 @@ SIMULATION_INTERVAL = 33
 RANDOM_STOP_CHANCE = 0.22
 RANDOM_STOP_MIN_SECONDS = 10
 RANDOM_STOP_MAX_SECONDS = 20
-STOP_ACCELERATION = 0.0050
+STOP_ACCELERATION = 0.010
 STOP_BRAKE_ACCELERATION = 0.10
 DEPARTURE_BURST_SECONDS = 2.5
+SPRAY_ALPHA = 220
 
 def load_big_boy_module():
     spec = importlib.util.spec_from_file_location("taskbar_railroad_bigboy_v8", BIG_BOY_MODULE_PATH)
@@ -197,6 +204,7 @@ class WinterExpress(QWidget):
             self.new_flake(random.uniform(0, self.logical_width), random.uniform(-SNOW_HEIGHT, self.snow_base_y - 3))
             for _ in range(count)
         ]
+        self.spray = []
         self.load_random_train()
         self.setWindowFlags(Qt.WindowType.FramelessWindowHint | Qt.WindowType.Tool | Qt.WindowType.WindowStaysOnTopHint)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, True)
@@ -375,28 +383,41 @@ class WinterExpress(QWidget):
     def emit_smoke(self):
         points = TRAIN_EXHAUST_POINTS.get(self.train_name, ((0, 0.68),))
         burst = self.departure_burst > 0
+        # 1.0 at the moment the train restarts, fading to 0 as the burst ends
+        power = min(1.0, self.departure_burst / (DEPARTURE_BURST_SECONDS * 1000 / TIMER_INTERVAL)) if burst else 0.0
         for part_index, position in points:
             is_big_boy = self.train_name == BIG_BOY_NAME
-            spawn_chance = 0.98 if burst else (0.92 if is_big_boy else 0.42)
+            spawn_chance = 0.5 + 0.4 * power if burst else (0.92 if is_big_boy else 0.42)
             if random.random() > spawn_chance:
                 continue
             left, _, right, _ = self.train_part_bounds[part_index]
             exhaust_x = self.x + self.train_part_offsets[part_index] + (right - left) * position
             exhaust_y = self.train_y + 2
-            puff_count = random.randint(4, 6) if burst and is_big_boy else (
-                random.randint(2, 4) if burst else (random.randint(2, 3) if is_big_boy else 1)
-            )
+            if burst:
+                puff_count = (2 if is_big_boy else 1) + (1 if random.random() < 0.5 * power else 0)
+            else:
+                puff_count = random.randint(2, 3) if is_big_boy else 1
             for _ in range(puff_count):
-                self.smoke.append({
-                    "x": exhaust_x + random.uniform(-4, 4),
+                normal_vx = random.uniform(0.05, 0.55)
+                normal_vy = random.uniform(-0.75, -0.35)
+                puff = {
+                    "x": exhaust_x + random.uniform(-4, 4) * (1 - 0.5 * power),
                     "y": exhaust_y + random.uniform(-1, 2),
-                    "vx": random.uniform(0.05, 0.55),
-                    "vy": random.uniform(-1.15, -0.45) if burst else random.uniform(-0.75, -0.35),
-                    "r": random.uniform(6.0, 9.0) if burst else random.uniform(3.0, 4.5),
-                    "life": random.uniform(100, 145) if burst else random.uniform(55, 85),
-                    "max_life": 145 if burst else 85,
+                    "vx": normal_vx,
+                    "vy": normal_vy,
+                    "r": random.uniform(3.0, 4.5) + 1.5 * power,
+                    "life": random.uniform(55, 85) + 15 * power,
+                    "max_life": 100 if burst else 85,
                     "phase": random.uniform(0, math.tau),
-                })
+                }
+                if power > 0:
+                    # shoot straight up with force, then ease into ordinary drifting smoke
+                    puff["vx"] = normal_vx * (1 - power) + random.uniform(-0.08, 0.15) * power
+                    puff["vy"] = normal_vy * (1 - power) - random.uniform(3.0, 4.2) * power
+                    puff["vx_end"] = normal_vx
+                    puff["vy_end"] = normal_vy
+                    puff["wobble"] = 0.12 * (1 - 0.75 * power)
+                self.smoke.append(puff)
 
     def animate_snow(self):
         if self.paused:
@@ -500,14 +521,51 @@ class WinterExpress(QWidget):
                     alive = []
                     for puff in self.smoke:
                         puff["phase"] += 0.035
-                        puff["x"] += (puff["vx"] + math.sin(puff["phase"]) * 0.12) * step
+                        if "vx_end" in puff:
+                            puff["vx"] += (puff["vx_end"] - puff["vx"]) * 0.025
+                            puff["vy"] += (puff["vy_end"] - puff["vy"]) * 0.025
+                        puff["x"] += (puff["vx"] + math.sin(puff["phase"]) * puff.get("wobble", 0.12)) * step
                         puff["y"] += puff["vy"] * step
                         puff["r"] += 0.045 * step
                         puff["life"] -= step
                         if puff["life"] > 0:
                             alive.append(puff)
                     self.smoke = alive
+        self.animate_spray()
         self.update()
+
+    def animate_spray(self):
+        """Tiny puffs of snow pushed aside by the lead locomotive's nose."""
+        if self.paused:
+            return
+        step = TIMER_INTERVAL / SIMULATION_INTERVAL
+        moving = (
+            self.wait_frames == 0 and not self.random_stop_active
+            and self.current_speed > 0.2 and 0 <= self.x <= self.logical_width
+        )
+        if moving and random.random() < 0.7 * min(1.0, self.current_speed / TRAIN_SPEED) + 0.1:
+            for _ in range(random.randint(1, 3)):
+                soft = random.random() < 0.3
+                self.spray.append({
+                    "x": self.x - random.uniform(0, 3),
+                    "y": self.taskbar_top - random.uniform(7, 12),
+                    "vx": -random.uniform(3.4, 5.6),
+                    "vy": -random.uniform(0.5, 1.6),
+                    "r": random.uniform(2.0, 3.2) if soft else random.uniform(0.7, 1.5),
+                    "alpha": SPRAY_ALPHA * (0.35 if soft else 1.0),
+                    "life": random.uniform(14, 26),
+                    "max_life": 26.0,
+                })
+        alive = []
+        for puff in self.spray:
+            puff["x"] += puff["vx"] * step
+            puff["y"] += puff["vy"] * step
+            puff["vx"] *= 0.95
+            puff["vy"] += 0.06 * step
+            puff["life"] -= step
+            if puff["life"] > 0 and puff["y"] < self.taskbar_top - 6:
+                alive.append(puff)
+        self.spray = alive
 
     def paint_snowbank(self, painter):
         if not self.ridge:
@@ -554,19 +612,17 @@ class WinterExpress(QWidget):
         painter.setPen(QPen(QColor(42, 45, 48, 255), 1.5))
         painter.drawLine(QPointF(lamp_x - 4, lamp_top + 10), QPointF(lamp_x + 4, lamp_top + 10))
 
-        soft_glow = QRadialGradient(QPointF(lamp_x, lamp_top + 7), 13)
-        soft_glow.setColorAt(0.0, QColor(255, 226, 120, 105))
-        soft_glow.setColorAt(0.45, QColor(255, 195, 70, 35))
-        soft_glow.setColorAt(1.0, QColor(255, 175, 40, 0))
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(soft_glow)
-        painter.drawEllipse(QPointF(lamp_x, lamp_top + 7), 13, 13)
-
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(QColor(48, 52, 55, 255))
         cap = QPolygonF([QPointF(lamp_x, lamp_top), QPointF(lamp_x - 5, lamp_top + 4), QPointF(lamp_x + 5, lamp_top + 4)])
         painter.drawPolygon(cap)
         painter.drawRect(lamp_x - 4, lamp_top + 4, 8, 7)
+
+        glass = QLinearGradient(0, lamp_top + 5, 0, lamp_top + 10)
+        glass.setColorAt(0.0, QColor(255, 238, 178, 245))
+        glass.setColorAt(1.0, QColor(255, 196, 84, 245))
+        painter.setBrush(glass)
+        painter.drawRect(QRectF(lamp_x - 3, lamp_top + 5, 6, 5))
 
         bulb_glow = QRadialGradient(QPointF(lamp_x, lamp_top + 7), 5)
         bulb_glow.setColorAt(0.0, QColor(255, 255, 230, 255))
@@ -574,6 +630,48 @@ class WinterExpress(QWidget):
         bulb_glow.setColorAt(1.0, QColor(255, 190, 60, 100))
         painter.setBrush(bulb_glow)
         painter.drawEllipse(QPointF(lamp_x, lamp_top + 7), 3.0, 3.5)
+
+    def paint_lamp_halo(self, painter: QPainter):
+        """Warm light falling off with distance; drawn behind the trains so it never shows through them."""
+        lamp_x = self.logical_width * 0.09
+        centre = QPointF(lamp_x, self.taskbar_top - 6 - 44 + 7)
+        painter.save()
+        painter.setPen(Qt.PenStyle.NoPen)
+        halo = QRadialGradient(centre, 72)
+        for position, alpha, colour in (
+            (0.00, 120, (255, 226, 150)), (0.05, 88, (255, 214, 128)), (0.12, 52, (255, 200, 105)),
+            (0.25, 24, (255, 184, 85)), (0.50, 8, (255, 165, 65)), (0.75, 2, (255, 150, 50)),
+            (1.00, 0, (255, 140, 40)),
+        ):
+            halo.setColorAt(position, QColor(*colour, alpha))
+        painter.setBrush(halo)
+        painter.drawEllipse(centre, 72, 72)
+        painter.restore()
+
+    def paint_lamp_pool(self, painter: QPainter):
+        """Soft pool of lamp light lying on the snowbank only (clipped to the snow, so trains stay unlit)."""
+        snow = QPainterPath()
+        snow.moveTo(0, SNOW_HEIGHT)
+        snow.lineTo(self.ridge[0])
+        for index in range(1, len(self.ridge)):
+            previous = self.ridge[index - 1]
+            current = self.ridge[index]
+            snow.quadTo(previous, QPointF((previous.x() + current.x()) / 2, (previous.y() + current.y()) / 2))
+        snow.lineTo(self.logical_width, SNOW_HEIGHT)
+        snow.closeSubpath()
+        painter.save()
+        painter.translate(0, self.snow_offset)
+        painter.setClipPath(snow)
+        painter.translate(self.logical_width * 0.09, SNOW_HEIGHT - 9)
+        painter.scale(1.0, 0.2)
+        pool = QRadialGradient(QPointF(0, 0), 56)
+        pool.setColorAt(0.0, QColor(255, 214, 128, 85))
+        pool.setColorAt(0.35, QColor(255, 196, 100, 38))
+        pool.setColorAt(1.0, QColor(255, 180, 80, 0))
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(pool)
+        painter.drawEllipse(QPointF(0, 0), 56, 56)
+        painter.restore()
 
     def spawn_birds(self):
         """Initialise a small flock of 2–5 birds flying across the upper sky."""
@@ -645,12 +743,18 @@ class WinterExpress(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         self.paint_birds(painter)
+        self.paint_lamp_halo(painter)
         self.paint_lamp(painter)
         for puff in self.smoke:
             fade = max(0.0, min(1.0, puff["life"] / puff["max_life"]))
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(QColor(105, 110, 116, int(88 * fade)))
             painter.drawEllipse(QPointF(puff["x"], puff["y"]), puff["r"] * 1.25, puff["r"])
+        painter.setPen(Qt.PenStyle.NoPen)
+        for puff in self.spray:
+            fade = max(0.0, min(1.0, puff["life"] / puff["max_life"]))
+            painter.setBrush(QColor(238, 246, 255, int(puff["alpha"] * fade)))
+            painter.drawEllipse(QPointF(puff["x"], puff["y"]), puff["r"], puff["r"])
         if self.wait_frames == 0:
             part_x = self.x
             for part, (left, _, right, _) in zip(self.train_parts, self.train_part_bounds):
@@ -664,6 +768,7 @@ class WinterExpress(QWidget):
         painter.translate(0, self.snow_offset)
         self.paint_snowbank(painter)
         painter.restore()
+        self.paint_lamp_pool(painter)
 
         painter.end()
 
