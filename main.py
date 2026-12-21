@@ -128,6 +128,8 @@ STOP_ACCELERATION = 0.010
 STOP_BRAKE_ACCELERATION = 0.10
 DEPARTURE_BURST_SECONDS = 2.5
 SPRAY_ALPHA = 220
+# Winter nights are a little longer in the scene's day/night cycle.
+DUSK_CYCLE_SECONDS = 2700.0  # 45 minutes
 
 def load_big_boy_module():
     spec = importlib.util.spec_from_file_location("taskbar_railroad_bigboy_v8", BIG_BOY_MODULE_PATH)
@@ -497,7 +499,7 @@ class WinterExpress(QWidget):
         self.animate_snow()
         self.animate_gust()
         if not self.paused:
-            self.dusk_cycle = (self.dusk_cycle + TIMER_INTERVAL / 1000) % 1800.0
+            self.dusk_cycle = (self.dusk_cycle + TIMER_INTERVAL / 1000) % DUSK_CYCLE_SECONDS
             if random.random() < 0.16:
                 self.lamp_flicker = random.uniform(0.68, 0.96)
             else:
@@ -1118,8 +1120,8 @@ class WinterExpress(QWidget):
         painter.restore()
 
     def paint_dusk_glow(self, painter: QPainter):
-        """Draw a faint pink band using a repeating thirty-minute cycle."""
-        cycle_position = self.dusk_cycle / 1800.0
+        """Draw a faint pink band using a repeating winter forty-five-minute cycle."""
+        cycle_position = self.dusk_cycle / DUSK_CYCLE_SECONDS
         strength = math.sin(math.pi * cycle_position)
 
         top = 0
