@@ -1012,6 +1012,49 @@ class WinterExpress(QWidget):
         ]))
         painter.restore()
 
+    def paint_squirrel(self, painter: QPainter):
+        """Draw the squirrel only when the owl and railguard are absent."""
+        if (getattr(self, "owl_state", "away") != "away"
+                or getattr(self, "master_state", "away") != "away"):
+            return
+        def frames(seconds):
+            return max(1, round(seconds * 1000 / TIMER_INTERVAL))
+        if not hasattr(self, "sq_state"):
+            self.sq_state, self.sq_timer = "away", frames(8)
+            self.sq_x, self.sq_face, self.sq_walk = -30.0, 1, 0.0
+        if not self.paused:
+            self.sq_timer -= 1
+            if self.sq_state == "away" and self.sq_timer <= 0:
+                self.sq_state, self.sq_timer = "walking", frames(5)
+                self.sq_x, self.sq_face = -24.0, 1
+            elif self.sq_state == "walking":
+                self.sq_x += self.sq_face * 1.1
+                self.sq_walk += 0.25
+                if self.sq_timer <= 0 or self.sq_x > self.logical_width * 0.18:
+                    self.sq_state, self.sq_timer = "nibbling", frames(4)
+            elif self.sq_state == "nibbling" and self.sq_timer <= 0:
+                self.sq_state, self.sq_timer = "walking_out", frames(5)
+                self.sq_face = -1
+            elif self.sq_state == "walking_out":
+                self.sq_x += self.sq_face * 1.1
+                self.sq_walk += 0.25
+                if self.sq_x < -30:
+                    self.sq_state, self.sq_timer = "away", frames(random.uniform(8, 16))
+        if self.sq_state == "away":
+            return
+        painter.save()
+        painter.translate(self.sq_x, self.snow_offset + SNOW_HEIGHT - 8)
+        painter.scale(0.38 * self.sq_face, 0.38)
+        painter.setPen(Qt.PenStyle.NoPen)
+        fur, dark = QColor(196, 106, 48), QColor(140, 70, 34)
+        painter.setBrush(dark); painter.drawEllipse(QPointF(-6, -7), 8, 6)
+        painter.setBrush(fur); painter.drawEllipse(QPointF(0, -9), 11, 7)
+        painter.drawEllipse(QPointF(9, -17), 6, 6)
+        painter.setBrush(dark); painter.drawEllipse(QPointF(7, -24), 2, 4)
+        painter.drawEllipse(QPointF(12, -24), 2, 4)
+        painter.setBrush(QColor(28, 18, 14)); painter.drawEllipse(QPointF(14, -18), 1.2, 1.2)
+        painter.restore()
+
     def paint_sky_lantern(self, painter: QPainter):
         """Draw a softly glowing lantern drifting upward through the sky."""
         def frames(seconds):
@@ -1212,6 +1255,7 @@ class WinterExpress(QWidget):
         self.paint_dusk_glow(painter)
         self.paint_shooting_star(painter)
         self.paint_owl(painter)
+        self.paint_squirrel(painter)
         self.paint_sky_lantern(painter)
         self.paint_meteor_shower(painter)
         self.paint_birds(painter)
